@@ -1585,7 +1585,7 @@ const fetchEducationalSourcePreview = async (
     const relevantParagraphs = paragraphs
       .map((paragraph) => ({
         ...paragraph,
-        score: scoreSearchRelevance(queryTerms, '', paragraph),
+        score: scoreSearchRelevance(queryTerms, '', paragraph.text),
       }))
       .filter((paragraph) => paragraph.score > 0)
       .sort((left, right) => right.score - left.score || left.index - right.index)
