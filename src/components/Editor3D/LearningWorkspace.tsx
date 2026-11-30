@@ -442,22 +442,26 @@ const applyLessonUpdate = (
   const newQuestions = additions.filter((question) => !existingQuestionIds.has(question.id));
   const questions = [...lesson.questions, ...newQuestions].slice(0, 12);
   const currentResources = lesson.resources ?? [];
-  const researchedResources = research?.resources.filter((resource) =>
-    resource.provider.toLocaleLowerCase('pt-BR').includes('youtube') || resource.kind === 'video',
-  ) ?? [];
-  const hasRealVideo = researchedResources.some((resource) => resource.kind === 'video');
-  const resourcesToAdd = hasRealVideo
-    ? researchedResources.filter((resource) => resource.kind !== 'search')
-    : researchedResources;
+  const researchedResources = research?.resources ?? [];
+  const concreteResources = researchedResources.filter((resource) => resource.kind !== 'search');
+  const resourcesToAdd = concreteResources.length > 0 ? concreteResources : researchedResources;
   const resources = Array.from(new Map(
-    [...currentResources, ...resourcesToAdd].map((resource) => [resource.url, resource]),
+    [...resourcesToAdd, ...currentResources].map((resource) => [resource.url, resource]),
   ).values()).slice(0, 12);
+  const wikipediaArticles = research?.wikipediaArticles?.length
+    ? research.wikipediaArticles
+    : lesson.wikipediaArticles;
+  const sourceArticles = research?.sourceArticles?.length
+    ? research.sourceArticles
+    : lesson.sourceArticles;
   return {
     ...lesson,
     ...(update?.explanation ? { explanation: update.explanation } : {}),
     ...(newQuestions.length > 0 ? { questions } : {}),
     ...(update?.mindMap ? { mindMap: update.mindMap } : {}),
     ...(resources.length > 0 ? { resources } : {}),
+    ...(wikipediaArticles?.length ? { wikipediaArticles } : {}),
+    ...(sourceArticles?.length ? { sourceArticles } : {}),
   };
 };
 
@@ -1224,16 +1228,16 @@ function LearningHistoryPanel({
     : 0;
 
   return (
-    <section className="pt-1" aria-labelledby="learning-history-title">
+    <section className="border-t border-[#e7e1d9] pt-5" aria-labelledby="learning-history-title">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full bg-[#f4e8e2] text-[#a33a33]"><FolderOpen size={17} aria-hidden="true" /></span>
-          <div>
-            <h2 id="learning-history-title" className="font-serif text-[1.3rem] tracking-tight text-[#302d29]">Minhas aulas</h2>
-            <p className="mt-0.5 text-[12px] text-[#6f6b64]">Seus caminhos de aprendizagem.</p>
+          <span className="flex size-10 items-center justify-center rounded-[0.9rem] bg-[#f4e8e2] text-[#a33a33]"><FolderOpen size={18} aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <h2 id="learning-history-title" className="font-serif text-[1.35rem] tracking-tight text-[#302d29]">Minhas aulas</h2>
+            <p className="mt-0.5 text-[12px] leading-4 text-[#6f6b64]">Seus caminhos de aprendizagem.</p>
           </div>
         </div>
-        <span className="rounded-full bg-white/75 px-3 py-1.5 text-[12px] tabular-nums text-[#5e584f] shadow-[0_8px_24px_-22px_rgba(43,34,27,0.4)]">
+        <span className="shrink-0 rounded-full border border-[#e8ded4] bg-white px-3 py-1.5 text-[11px] font-semibold tabular-nums text-[#5e584f]">
           {history.length + (currentSession ? 1 : 0)} aulas
         </span>
       </div>
@@ -1283,11 +1287,11 @@ function LearningHistoryPanel({
         ))}
 
         {!currentSession && history.length === 0 && (
-          <div className="flex items-start gap-3 rounded-[1.6rem_0.75rem_1.6rem_0.75rem] bg-white/55 px-4 py-4">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5eee5] text-[#8c724b]"><Lightbulb size={17} aria-hidden="true" /></span>
+          <div className="flex items-start gap-3 rounded-[1.2rem] border border-dashed border-[#dfd3c8] bg-[#faf7f3] px-3.5 py-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[0.85rem] bg-[#f1e5dd] text-[#9a5142]"><FolderOpen size={18} aria-hidden="true" /></span>
             <div>
-              <p className="text-[13px] font-medium text-[#49453f]">Sua primeira aula começa com uma curiosidade.</p>
-              <p className="mt-1 text-[12px] leading-5 text-[#6f6b64]">Escolha um assunto ou escreva um tema para montar seu percurso.</p>
+              <p className="text-[13px] font-semibold text-[#49453f]">Sua pasta de aulas está vazia.</p>
+              <p className="mt-1 text-[12px] leading-5 text-[#6f6b64]">As aulas que você começar vão ficar reunidas aqui.</p>
             </div>
           </div>
         )}
@@ -1558,7 +1562,9 @@ export default function LearningWorkspace() {
           explanation: current.lesson.explanation.slice(0, 7000),
           steps: current.lesson.steps.slice(0, 8),
           questions: current.lesson.questions.slice(0, 12),
-          resources: current.lesson.resources?.slice(0, 12),
+          resources: undefined,
+          wikipediaArticles: undefined,
+          sourceArticles: undefined,
         } : undefined,
         scene: getSceneContext(),
       }, controller.signal);
@@ -1722,10 +1728,9 @@ export default function LearningWorkspace() {
             </div>
 
             <div className="grid items-start gap-9 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.48fr)] xl:gap-16">
-              <div className="min-w-0">
-                <form id="learning-start-form" onSubmit={handleStartLesson} className="relative isolate rounded-[2rem_1rem_2.5rem_1.1rem] border border-white/80 bg-white/60 p-4 shadow-[0_20px_48px_-42px_rgba(62,49,38,0.4)] backdrop-blur-sm sm:p-6">
-                  <span aria-hidden="true" className="pointer-events-none absolute -right-7 -top-8 -z-10 size-32 rounded-[48%_52%_60%_40%/44%_56%_44%_56%] bg-[#f4e4df]/80" />
-                  <div className="relative mb-5 flex items-start gap-3">
+              <div className="min-w-0 rounded-[1.75rem] border border-[#e3dbd2] bg-[#fffdfa] p-4 shadow-[0_16px_38px_-32px_rgba(43,34,27,0.35)] sm:p-5">
+                <form id="learning-start-form" onSubmit={handleStartLesson} className="border-b border-[#e9e0d7] pb-6">
+                  <div className="mb-5 flex items-start gap-3">
                     <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f7e9e4] text-[11px] font-semibold text-[#a33a33]">01</span>
                     <div>
                       <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-[#a33a33]">DEFINA O TEMA</p>
@@ -1771,7 +1776,7 @@ export default function LearningWorkspace() {
                   {error && <p role="alert" className="mt-3 rounded-[1.1rem_0.65rem_1.1rem_0.65rem] border border-red-200/80 bg-red-50/90 px-4 py-3 text-[13px] leading-5 text-red-800">{error}</p>}
                 </form>
 
-                <div className="mt-8">
+                <div className="mt-5">
                   <LearningHistoryPanel
                     history={project.history}
                     currentSession={project.currentSession}

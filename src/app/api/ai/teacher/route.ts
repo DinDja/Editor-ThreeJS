@@ -7,7 +7,7 @@ import {
   TEACHER_MODELS,
   type TeacherProvider,
 } from '@/lib/learning/models';
-import { researchLearningTopic } from '@/lib/learning/research';
+import { createFallbackLearningResearch, researchLearningTopic } from '@/lib/learning/research';
 import { LEARNING_SUBJECTS } from '@/lib/learning/subjects';
 import { parseTeacherJsonResponse } from '@/lib/learning/responseParsing';
 import {
@@ -25,11 +25,10 @@ export const maxDuration = 300;
 
 const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 const ZAI_BASE_URL = 'https://api.z.ai/api/paas/v4';
-const DEFAULT_PRIMARY_MODEL = 'nvidia/llama-3.1-nemotron-70b-instruct';
-const DEFAULT_FALLBACK_MODEL = 'meta/llama-3.1-8b-instruct';
-const MAX_TEACHER_MODELS_PER_REQUEST = 8;
-const TEACHER_PRIMARY_TIMEOUT_MS = 60_000;
-const TEACHER_FALLBACK_TIMEOUT_MS = 35_000;
+const MAX_TEACHER_MODELS_PER_REQUEST = 4;
+const TEACHER_PRIMARY_TIMEOUT_MS = 35_000;
+const TEACHER_FALLBACK_TIMEOUT_MS = 18_000;
+const TEACHER_REQUEST_BUDGET_MS = 95_000;
 const MAX_REQUEST_CHARS = 24_000;
 const MAX_REQUEST_BYTES = 64_000;
 const MAX_PROVIDER_RESPONSE_BYTES = 64_000;
@@ -38,10 +37,16 @@ const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 18;
 const MAX_CONCURRENT_REQUESTS_PER_CLIENT = 2;
 const MAX_GLOBAL_CONCURRENT_REQUESTS = 12;
-const PROVIDER_COOLDOWN_MS = 20_000;
+const MAX_PROVIDER_COOLDOWN_MS = 2 * 60_000;
+const PROVIDER_COOLDOWN_MS = 30_000;
+const MODEL_UNAVAILABLE_COOLDOWN_MS = MAX_PROVIDER_COOLDOWN_MS;
+const MODEL_INVALID_OUTPUT_COOLDOWN_MS = 2 * 60_000;
+const MODEL_TRANSIENT_COOLDOWN_MS = 30_000;
+const MODEL_MAX_COOLDOWN_MS = MAX_PROVIDER_COOLDOWN_MS;
 const requestBuckets = new Map<string, number[]>();
 const activeRequestsByClient = new Map<string, number>();
 const providerCooldowns = new Map<TeacherProvider, number>();
+const modelCooldowns = new Map<string, { until: number; failures: number; reasonCode: string }>();
 let activeTeacherRequests = 0;
 
 type ChatCompletionPayload = {
@@ -50,6 +55,16 @@ type ChatCompletionPayload = {
     message?: { content?: string };
   }>;
 };
+
+class TeacherProviderError extends Error {
+  readonly retryAfterMs?: number;
+
+  constructor(provider: ActiveTeacherProvider, status: number, retryAfterMs?: number) {
+    super(`${provider === 'zai' ? 'Z.AI' : 'NVIDIA NIM'} respondeu ${status}.`);
+    this.name = 'TeacherProviderError';
+    this.retryAfterMs = retryAfterMs;
+  }
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -92,6 +107,33 @@ const readLimitedResponse = async (response: Response, maxBytes: number) => {
   return readLimitedText(response.body, maxBytes);
 };
 
+const parseRetryAfterMs = (value: string | null) => {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  const retryAt = Number.isFinite(seconds) && seconds >= 0
+    ? Date.now() + seconds * 1000
+    : Date.parse(value);
+  if (!Number.isFinite(retryAt)) return undefined;
+  return Math.max(0, Math.min(MAX_PROVIDER_COOLDOWN_MS, retryAt - Date.now()));
+};
+
+const waitForProvider = (durationMs: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal.aborted) {
+    reject(signal.reason ?? new Error('provider_request_aborted'));
+    return;
+  }
+  const timer = setTimeout(() => {
+    signal.removeEventListener('abort', onAbort);
+    resolve();
+  }, durationMs);
+  const onAbort = () => {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', onAbort);
+    reject(signal.reason ?? new Error('provider_request_aborted'));
+  };
+  signal.addEventListener('abort', onAbort, { once: true });
+});
+
 const isLevel = (value: unknown): value is LearningLevel =>
   value === 'beginner' || value === 'intermediate' || value === 'advanced';
 
@@ -102,6 +144,8 @@ const classifyTeacherError = (error: unknown) => {
   if (status === '402') return 'provider_billing_required';
   if (status) return `provider_http_${status}`;
   if (/API_NOT_CONFIGURED/.test(error.message)) return 'provider_not_configured';
+  if (/provider_async_pending/.test(error.message)) return 'provider_timeout';
+  if (/provider_async/.test(error.message)) return 'provider_async_protocol_error';
   if (/body_too_large|provider_response_too_large/.test(error.message)) return 'provider_response_too_large';
   if (/provider_cooldown/.test(error.message)) return 'provider_cooldown';
   if (error.name.toLowerCase().includes('timeout')) return 'provider_timeout';
@@ -119,10 +163,17 @@ const normalizeLessonContext = (value: unknown) => {
   }
 };
 
+const asksForExternalResearch = (prompt: string | undefined) => {
+  if (!prompt) return false;
+  const explicitlySearches = /(busca|buscar|busque|pesquisar|pesquise|pesquisa|procurar|procure)/i.test(prompt);
+  const asksForSources = /(youtube|vídeos?|videos?|fontes?|referências?|links?|artigos?|materiais? complementares?|sites?)/i.test(prompt);
+  const asksForMoreSources = asksForSources
+    && /(encontrar|encontre|trazer|traga|adicionar|adicione|recomendar|recomende|indicar|indique|listar|liste|mostrar|mostre|mandar|mande|passar|passe|enviar|envie|quero|preciso|gostaria|mais|novos?|outr[oa]s?)/i.test(prompt);
+  return explicitlySearches || asksForMoreSources;
+};
+
 const asksForMoreVideos = (prompt: string | undefined) => Boolean(
-  prompt
-  && /(youtube|vídeos?|videos?)/i.test(prompt)
-  && /(buscar|busque|pesquisar|pesquise|procurar|procure|mais|novos?|outr[oa]s?|adicionar|adicione|trazer|traga)/i.test(prompt),
+  prompt && /(youtube|vídeos?|videos?)/i.test(prompt),
 );
 
 const getClientKey = (request: NextRequest) => {
@@ -173,12 +224,58 @@ const isProviderCoolingDown = (provider: TeacherProvider) => {
   return true;
 };
 
-const markProviderFailure = (provider: TeacherProvider, reasonCode: string) => {
+const isModelCoolingDown = (modelId: string) => {
+  const health = modelCooldowns.get(modelId);
+  if (!health) return false;
+  if (health.until <= Date.now()) {
+    modelCooldowns.delete(modelId);
+    return false;
+  }
+  return true;
+};
+
+const markModelFailure = (modelId: string, reasonCode: string) => {
+  const previous = modelCooldowns.get(modelId);
+  const failures = (previous?.failures ?? 0) + 1;
+  const isUnavailable = reasonCode === 'provider_http_404' || reasonCode === 'provider_http_410';
+  const isInvalidOutput = reasonCode === 'invalid_model_output' || reasonCode === 'invalid_model_json';
+  const baseCooldown = isUnavailable
+    ? MODEL_UNAVAILABLE_COOLDOWN_MS
+    : isInvalidOutput
+      ? MODEL_INVALID_OUTPUT_COOLDOWN_MS
+      : /^provider_http_4\d\d$/.test(reasonCode)
+        ? 10 * 60_000
+        : MODEL_TRANSIENT_COOLDOWN_MS;
+  const cooldownMs = isUnavailable
+    ? baseCooldown
+    : Math.min(MODEL_MAX_COOLDOWN_MS, baseCooldown * (2 ** Math.min(failures - 1, 5)));
+  modelCooldowns.set(modelId, { until: Date.now() + cooldownMs, failures, reasonCode });
+
+  if (modelCooldowns.size > 500) {
+    for (const [cachedModelId, health] of modelCooldowns) {
+      if (health.until <= Date.now()) modelCooldowns.delete(cachedModelId);
+    }
+  }
+};
+
+const markProviderFailure = (provider: TeacherProvider, reasonCode: string, retryAfterMs?: number) => {
   const shouldCooldown = reasonCode === 'provider_timeout'
     || reasonCode === 'provider_or_network_error'
     || reasonCode === 'provider_rate_limited'
+    || reasonCode === 'provider_billing_required'
+    || reasonCode === 'provider_http_401'
+    || reasonCode === 'provider_http_403'
     || /^provider_http_5\d\d$/.test(reasonCode);
-  if (shouldCooldown) providerCooldowns.set(provider, Date.now() + PROVIDER_COOLDOWN_MS);
+  if (shouldCooldown) {
+    const cooldownMs = reasonCode === 'provider_rate_limited'
+      ? Math.max(PROVIDER_COOLDOWN_MS, retryAfterMs ?? 60_000)
+      : reasonCode === 'provider_billing_required'
+        ? MAX_PROVIDER_COOLDOWN_MS
+        : reasonCode === 'provider_http_401' || reasonCode === 'provider_http_403'
+          ? MAX_PROVIDER_COOLDOWN_MS
+          : PROVIDER_COOLDOWN_MS;
+    providerCooldowns.set(provider, Date.now() + Math.min(MAX_PROVIDER_COOLDOWN_MS, cooldownMs));
+  }
 };
 
 const clearProviderFailure = (provider: TeacherProvider) => {
@@ -298,21 +395,22 @@ const systemPrompt = [
 ].join('\n');
 
 const buildUserPrompt = (input: TeacherRequest, research?: LearningResearch) => {
+  const includeSourceExcerpts = input.mode === 'lesson';
   const researchedSources = research?.resources
     .filter((resource) => resource.kind !== 'search')
     .map((resource) => ({
       id: resource.id,
       fonte: resource.provider,
       titulo: resource.title,
-      resumo: resource.description,
+      ...(includeSourceExcerpts ? { resumo: resource.description } : {}),
       url: resource.url,
     })) ?? [];
-  const wikipediaArticles = research?.wikipediaArticles?.map((article) => ({
+  const wikipediaArticles = includeSourceExcerpts ? research?.wikipediaArticles?.map((article) => ({
     titulo: article.title,
     url: article.url,
     trecho: article.excerpt.replace(/\[\[WIKI_IMAGE:[^\]]+\]\]/g, ' ').slice(0, 8_000),
-  })) ?? [];
-  const educationalSourceArticles = research?.sourceArticles?.map((article) => ({
+  })) ?? [] : [];
+  const educationalSourceArticles = includeSourceExcerpts ? research?.sourceArticles?.map((article) => ({
     fonte: article.provider,
     titulo: article.title,
     autor: article.author,
@@ -320,7 +418,15 @@ const buildUserPrompt = (input: TeacherRequest, research?: LearningResearch) => 
     url: article.url,
     pdf: article.pdfUrl,
     trecho: article.excerpt.slice(0, 4_200),
-  })) ?? [];
+  })) ?? [] : [];
+  const lessonContext = input.lessonContext && !includeSourceExcerpts
+    ? {
+        ...input.lessonContext,
+        resources: undefined,
+        wikipediaArticles: undefined,
+        sourceArticles: undefined,
+      }
+    : input.lessonContext ?? null;
   const context = {
     disciplina: input.subjectName,
     tema: input.topic,
@@ -328,7 +434,7 @@ const buildUserPrompt = (input: TeacherRequest, research?: LearningResearch) => 
     cena: input.scene ?? [],
     historico: input.messages ?? [],
     progresso: input.progress ?? null,
-    aula_atual: input.lessonContext ?? null,
+    aula_atual: lessonContext,
     pesquisa_externa: researchedSources,
     curadoria_wikipedia: wikipediaArticles,
     conteudo_fontes_educacionais: educationalSourceArticles,
@@ -363,6 +469,7 @@ const buildUserPrompt = (input: TeacherRequest, research?: LearningResearch) => 
   return [
     'Continue a aula como um professor particular. Responda à mensagem, faça perguntas quando isso ajudar e sugira no máximo uma ação visual autorizada quando ela realmente ajudar a aprendizagem.',
     'Se o aluno pedir uma alteração concreta na aula atual, retorne também lessonUpdate com apenas o que precisa mudar: explanation deve ser a explicação completa revisada; addQuestions deve conter somente perguntas novas; mindMap deve ser o mapa mental completo revisado. Não diga apenas que atualizou: devolva os dados estruturados para o painel aplicar a mudança.',
+    ...(research ? ['Na pesquisa desta conversa, use somente os títulos e links dos materiais. Os textos e trechos das fontes não fazem parte do contexto desta conversa; não afirme que leu o conteúdo integral.'] : []),
     `Contexto: ${JSON.stringify(context)}`,
     `Mensagem do aluno: ${input.prompt}`,
   ].join('\n\n');
@@ -372,9 +479,13 @@ type ActiveTeacherProvider = 'nvidia' | 'zai';
 
 const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, research?: LearningResearch) => {
   const configuredNvidiaModels = [
-    process.env.NVIDIA_NIM_TEACHER_MODEL_PRIMARY || process.env.NVIDIA_NIM_MODEL_PRIMARY || DEFAULT_PRIMARY_MODEL,
-    process.env.NVIDIA_NIM_TEACHER_MODEL_FALLBACK || process.env.NVIDIA_NIM_MODEL_FALLBACK || DEFAULT_FALLBACK_MODEL,
-  ];
+    process.env.NVIDIA_NIM_TEACHER_MODEL_PRIMARY,
+    process.env.NVIDIA_NIM_TEACHER_MODEL_FALLBACK,
+  ].filter((model): model is string => Boolean(model));
+  const configuredZaiModels = [
+    process.env.ZAI_TEACHER_MODEL_PRIMARY,
+    process.env.ZAI_TEACHER_MODEL_FALLBACK,
+  ].filter((model): model is string => Boolean(model));
   const requestedModel = input.modelId
     || process.env.NVIDIA_NIM_TEACHER_MODEL_PRIMARY
     || DEFAULT_TEACHER_MODEL_ID;
@@ -398,6 +509,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
 
   addCandidate(requestedProvider, requestedModel);
   configuredNvidiaModels.forEach((model) => addCandidate('nvidia', model));
+  configuredZaiModels.forEach((model) => addCandidate('zai', model));
   TEACHER_MODELS.forEach((model) => addCandidate(model.provider, model.id));
 
   const candidatesWithKeys: Record<ActiveTeacherProvider, string[]> = {
@@ -421,6 +533,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
     });
     if (!addedInRound) break;
   }
+  const requestDeadline = Date.now() + TEACHER_REQUEST_BUDGET_MS;
   let lastError: unknown;
   const failureCodes: string[] = [];
   const failedAttempts: Array<{
@@ -449,6 +562,17 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       });
       continue;
     }
+    if (isModelCoolingDown(model)) {
+      lastError = new Error('model_cooldown');
+      failureCodes.push('model_cooldown');
+      failedAttempts.push({
+        modelId: model,
+        modelName: modelName(model),
+        provider,
+        reasonCode: 'model_cooldown',
+      });
+      continue;
+    }
     try {
       const apiKey = provider === 'zai' ? process.env.ZAI_API_KEY : process.env.NVIDIA_NIM_API_KEY;
       if (!apiKey) {
@@ -458,7 +582,16 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
             : 'NVIDIA_NIM_NOT_CONFIGURED',
         );
       }
-      const attemptTimeout = modelIndex === 0 ? TEACHER_PRIMARY_TIMEOUT_MS : TEACHER_FALLBACK_TIMEOUT_MS;
+      const remainingBudgetMs = requestDeadline - Date.now();
+      if (remainingBudgetMs <= 0) {
+        lastError = new Error('provider_timeout');
+        failureCodes.push('provider_timeout');
+        break;
+      }
+      const attemptTimeout = Math.min(
+        modelIndex === 0 ? TEACHER_PRIMARY_TIMEOUT_MS : TEACHER_FALLBACK_TIMEOUT_MS,
+        remainingBudgetMs,
+      );
       const attemptSignal = requestSignal
         ? AbortSignal.any([requestSignal, AbortSignal.timeout(attemptTimeout)])
         : AbortSignal.timeout(attemptTimeout);
@@ -473,25 +606,61 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
           { role: 'system', content: systemPrompt },
           { role: 'user', content: buildUserPrompt(input, research) },
         ],
-        ...(provider === 'zai'
+        ...(provider === 'zai' || model.startsWith('nvidia/nemotron-3.5-')
           ? {
               response_format: { type: 'json_object' },
+            }
+          : {}),
+        ...(provider === 'zai'
+          ? {
               thinking: { type: 'disabled' },
             }
           : {}),
+        ...(model === 'nvidia/nemotron-3.5-bolt-e4b'
+          ? { chat_template_kwargs: { enable_thinking: false } }
+          : {}),
       };
-      const response = await fetch(`${baseUrl}/chat/completions`, {
+      let response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify(requestBody),
         signal: attemptSignal,
       });
+      if (provider === 'nvidia' && response.status === 202) {
+        let requestId = response.headers.get('nvcf-reqid') || response.headers.get('request-id');
+        if (!requestId) {
+          const pendingText = await readLimitedResponse(response, MAX_PROVIDER_ERROR_BYTES).catch(() => '');
+          try {
+            const pendingPayload = JSON.parse(pendingText) as unknown;
+            if (isRecord(pendingPayload)) {
+              requestId = cleanText(pendingPayload.requestId ?? pendingPayload.request_id, 100) || null;
+            }
+          } catch {
+            requestId = null;
+          }
+        } else {
+          await response.body?.cancel().catch(() => undefined);
+        }
+        if (!requestId) throw new Error('provider_async_missing_request_id');
+
+        for (let poll = 0; poll < 15 && response.status === 202; poll += 1) {
+          await waitForProvider(1_000, attemptSignal);
+          response = await fetch(`${baseUrl}/status/${encodeURIComponent(requestId)}`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+            signal: attemptSignal,
+          });
+        }
+        if (response.status === 202) throw new Error('provider_async_pending');
+      }
       if (!response.ok) {
+        const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'));
         await readLimitedResponse(response, MAX_PROVIDER_ERROR_BYTES).catch(() => '');
-        throw new Error(`${provider === 'zai' ? 'Z.AI' : 'NVIDIA NIM'} respondeu ${response.status}.`);
+        throw new TeacherProviderError(provider, response.status, retryAfterMs);
       }
       const payload = JSON.parse(await readLimitedResponse(response, MAX_PROVIDER_RESPONSE_BYTES)) as ChatCompletionPayload;
       const choice = payload.choices?.[0];
@@ -525,6 +694,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
         normalized.lesson.level = input.level;
       }
       clearProviderFailure(provider);
+      modelCooldowns.delete(model);
       const result = {
         ...normalized,
         modelInfo: {
@@ -552,7 +722,9 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       lastError = error;
       const teacherCode = classifyTeacherError(error);
       failureCodes.push(teacherCode);
-      markProviderFailure(provider, teacherCode);
+      const retryAfterMs = error instanceof TeacherProviderError ? error.retryAfterMs : undefined;
+      markProviderFailure(provider, teacherCode, retryAfterMs);
+      markModelFailure(model, teacherCode);
       failedAttempts.push({
         modelId: model,
         modelName: modelName(model),
@@ -560,7 +732,10 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
         reasonCode: teacherCode,
       });
       const status = Number(teacherCode.match(/^provider_http_(\d{3})$/)?.[1]);
-      if (status === 401 || status === 403 || status === 402) unavailableProviders.add(provider);
+      if (status === 401 || status === 403 || status === 402 || status === 429 || status >= 500
+        || teacherCode === 'provider_timeout' || teacherCode === 'provider_or_network_error') {
+        unavailableProviders.add(provider);
+      }
       const canTryAnotherModel = models.slice(modelIndex + 1).some((candidate) => {
         const candidateProvider = providerForModel(candidate);
         return !unavailableProviders.has(candidateProvider) && !providersCoolingDownAtStart.has(candidateProvider);
@@ -575,7 +750,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
   const failure = new Error('Não foi possível consultar o Coru.') as Error & { teacherCode: string };
   failure.teacherCode = failureCodes.length > 0 && failureCodes.every((code) => code === 'provider_not_configured')
     ? 'provider_not_configured'
-    : failureCodes.length > 0 && failureCodes.every((code) => code === 'provider_cooldown')
+    : failureCodes.length > 0 && failureCodes.every((code) => code === 'provider_cooldown' || code === 'model_cooldown')
       ? 'provider_cooldown'
     : failureCodes.includes('provider_billing_required')
     ? 'provider_billing_required'
@@ -620,11 +795,18 @@ export async function POST(request: NextRequest) {
     const input = normalizeRequest(body);
     if (!input) return NextResponse.json({ error: 'Informe um tema e uma solicitação válidos.' }, { status: 400 });
 
-    const research = input.mode === 'lesson'
-      ? await researchLearningTopic(input.topic, input.subjectName, request.signal)
-      : asksForMoreVideos(input.prompt)
-        ? await researchLearningTopic(`${input.topic} vídeos complementares`, input.subjectName, request.signal)
-        : undefined;
+    const shouldSearch = input.mode === 'lesson' || asksForExternalResearch(input.prompt);
+    const researchQuery = input.mode === 'chat' && asksForMoreVideos(input.prompt)
+      ? `${input.topic} vídeos complementares`
+      : input.topic;
+    const research = shouldSearch
+      ? await researchLearningTopic(researchQuery, input.subjectName, request.signal).catch((error: unknown) => {
+          if (request.signal.aborted) throw error;
+          const failureName = error instanceof Error ? error.name : 'unknown_error';
+          console.warn(`[Learning research] Busca externa indisponível (${failureName}); continuando com busca alternativa.`);
+          return createFallbackLearningResearch(researchQuery, input.subjectName);
+        })
+      : undefined;
     const result = await callTeacher(input, request.signal, research);
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
@@ -647,7 +829,7 @@ export async function POST(request: NextRequest) {
       : teacherCode === 'provider_not_configured'
       ? 'Nenhum provedor de IA configurado conseguiu responder. Configure NVIDIA_NIM_API_KEY ou ZAI_API_KEY para usar o Coru.'
       : teacherCode === 'provider_cooldown'
-      ? 'Os provedores de IA estão temporariamente protegidos após falhas recentes. Aguarde alguns segundos e tente novamente.'
+      ? 'Os modelos disponíveis estão em pausa temporária após falhas recentes. Tente novamente mais tarde.'
       : teacherCode === 'provider_rate_limited'
       ? 'Os modelos configurados atingiram o limite de requisições. Aguarde a renovação da cota ou configure outro provedor.'
       : teacherCode === 'provider_failover_exhausted'

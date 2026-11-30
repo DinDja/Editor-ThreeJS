@@ -9,11 +9,12 @@ import type {
 } from './types';
 
 const RESEARCH_TIMEOUT_MS = 5_000;
+const RESEARCH_TOTAL_TIMEOUT_MS = 18_000;
 const MAX_RESEARCH_RESPONSE_CHARS = 280_000;
 const MAX_WIKIPEDIA_PARSE_RESPONSE_CHARS = 480_000;
 const MAX_RESOURCES = 12;
 const RESEARCH_CACHE_TTL_MS = 10 * 60_000;
-const RESEARCH_CACHE_VERSION = 'v10-native-educare-pdf-covers';
+const RESEARCH_CACHE_VERSION = 'v11-ranked-safe-html-extraction';
 const MAX_WIKIPEDIA_IMAGES = 8;
 const MAX_WIKIPEDIA_IMAGE_CANDIDATES = 24;
 const MAX_WIKIPEDIA_IMAGE_BATCH_SIZE = 6;
@@ -21,6 +22,8 @@ const MAX_WIKIPEDIA_IMAGE_RESPONSE_CHARS = 500_000;
 const MAX_WIKIPEDIA_EXCERPT_CHARS = 12_000;
 const MAX_SOURCE_ARTICLE_EXCERPT_CHARS = 2_400;
 const MAX_EDUCARE_SEARCH_RESPONSE_CHARS = 1_200_000;
+const MAX_SOURCE_PREVIEW_CANDIDATES = 3;
+const SOURCE_PREVIEW_CONCURRENCY = 2;
 const WIKIPEDIA_USER_AGENT = 'Editor-ThreeJS-Learning/1.0 (https://github.com/DinDja/Editor-ThreeJS)';
 const EDUCATIONAL_SOURCES = [
   { id: 'educapes', provider: 'eduCAPES', domain: 'educapes.capes.gov.br' },
@@ -36,6 +39,181 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const text = (value: unknown, maxLength: number) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, maxLength) : '';
+
+const decodeHtmlEntities = (value: string) => {
+  const namedEntities: Record<string, string> = {
+    amp: '&', apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>',
+    aacute: '\u00e1', Aacute: '\u00c1', acirc: '\u00e2', Acirc: '\u00c2', atilde: '\u00e3', Atilde: '\u00c3',
+    agrave: '\u00e0', Agrave: '\u00c0', eacute: '\u00e9', Eacute: '\u00c9', ecirc: '\u00ea', Ecirc: '\u00ca',
+    egrave: '\u00e8', Egrave: '\u00c8', iacute: '\u00ed', Iacute: '\u00cd', igrave: '\u00ec', Igrave: '\u00cc',
+    oacute: '\u00f3', Oacute: '\u00d3', ocirc: '\u00f4', Ocirc: '\u00d4', ograve: '\u00f2', Ograve: '\u00d2',
+    otilde: '\u00f5', Otilde: '\u00d5', uacute: '\u00fa', Uacute: '\u00da', ugrave: '\u00f9', Ugrave: '\u00d9',
+    auml: '\u00e4', Auml: '\u00c4', euml: '\u00eb', Euml: '\u00cb', iuml: '\u00ef', Iuml: '\u00cf',
+    ouml: '\u00f6', Ouml: '\u00d6', uuml: '\u00fc', Uuml: '\u00dc', yuml: '\u00ff', Yuml: '\u0178',
+    ccedil: '\u00e7', Ccedil: '\u00c7',
+    lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d',
+    ndash: '\u2013', mdash: '\u2014', hellip: '\u2026', copy: '\u00a9', reg: '\u00ae', trade: '\u2122',
+  };
+  return value
+    .replace(/&([a-zA-Z]+);/g, (entity, name: string) => namedEntities[name] ?? entity)
+    .replace(/&#(\d+);?/g, (entity, code: string) => {
+      const point = Number(code);
+      return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
+    })
+    .replace(/&#x([\da-f]+);?/gi, (entity, code: string) => {
+      const point = Number.parseInt(code, 16);
+      return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
+    });
+};
+
+const stripHtml = (value: unknown, maxLength: number) => {
+  if (typeof value !== 'string') return '';
+  const normalized = decodeHtmlEntities(value
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(?:br|hr)\b[^>]*>/gi, ' ')
+    .replace(/<\/(?:p|div|li|h[1-6]|section|article|blockquote|tr|td|th|main)\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+  return normalized.slice(0, maxLength);
+};
+
+const readLimitedResponseText = async (response: Response, maxChars: number) => {
+  const contentLength = Number(response.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxChars * 4) {
+    throw new Error('research_response_too_large');
+  }
+  if (!response.body) {
+    const body = await response.text();
+    if (body.length > maxChars) throw new Error('research_response_too_large');
+    return body;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let body = '';
+  let receivedBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      receivedBytes += value.byteLength;
+      if (receivedBytes > maxChars * 4) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error('research_response_too_large');
+      }
+      body += decoder.decode(value, { stream: true });
+      if (body.length > maxChars) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error('research_response_too_large');
+      }
+    }
+    body += decoder.decode();
+    if (body.length > maxChars) throw new Error('research_response_too_large');
+    return body;
+  } finally {
+    reader.releaseLock();
+  }
+};
+
+const canonicalResearchUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    url.hash = '';
+    url.hostname = url.hostname.toLocaleLowerCase('en-US').replace(/^www\./, '');
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (/^(?:utm_.+|fbclid|gclid|dclid|mc_cid|mc_eid|igshid|ref_src)$/i.test(key)) {
+        url.searchParams.delete(key);
+      }
+    }
+    url.searchParams.sort();
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, '');
+    return url.toString();
+  } catch {
+    return '';
+  }
+};
+
+const stableResearchHash = (value: string) => {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+};
+
+const RESEARCH_STOP_WORDS = new Set([
+  'a', 'as', 'ao', 'aos', 'com', 'como', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'entre', 'na', 'nas',
+  'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'que', 'um', 'uma', 'uns', 'umas',
+  'the', 'and', 'for', 'from', 'with', 'into', 'about',
+]);
+
+const normalizeResearchText = (value: string) => decodeHtmlEntities(value)
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLocaleLowerCase('pt-BR');
+
+const researchTokens = (value: string) => normalizeResearchText(value)
+  .split(/[^\p{L}\p{N}]+/u)
+  .filter(Boolean);
+
+const queryTokenForms = (term: string) => {
+  const forms = new Set([term]);
+  if (term.endsWith('oes')) {
+    forms.add(`${term.slice(0, -3)}ao`);
+  }
+  if (term.endsWith('ais')) {
+    forms.add(`${term.slice(0, -3)}al`);
+  }
+  if (term.length > 4 && term.endsWith('es')) {
+    forms.add(term.slice(0, -1));
+    forms.add(term.slice(0, -2));
+  } else if (term.length > 4 && term.endsWith('s')) {
+    forms.add(term.slice(0, -1));
+  } else if (term.endsWith('r') || term.endsWith('z')) {
+    forms.add(`${term}es`);
+  } else {
+    forms.add(`${term}s`);
+  }
+  return forms;
+};
+
+const queryTermsFor = (query: string) => Array.from(new Set(researchTokens(query)
+  .filter((term) => term.length > 2 && !RESEARCH_STOP_WORDS.has(term))));
+
+const countMatchedQueryTerms = (terms: string[], value: string) => {
+  const tokens = new Set(researchTokens(value));
+  return terms.filter((term) => Array.from(queryTokenForms(term)).some((form) => tokens.has(form))).length;
+};
+
+const scoreSearchRelevance = (terms: string[], title: string, description: string, queryPhrase = '') => {
+  const titleMatches = countMatchedQueryTerms(terms, title);
+  const descriptionMatches = countMatchedQueryTerms(terms, description);
+  const normalizedPhrase = normalizeResearchText(queryPhrase).trim();
+  const titleHasPhrase = normalizedPhrase.length > 4 && normalizeResearchText(title).includes(normalizedPhrase);
+  return titleMatches * 6 + descriptionMatches * 2 + (titleHasPhrase ? 8 : 0);
+};
+
+const mapWithConcurrency = async <T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T, index: number) => Promise<R>,
+): Promise<R[]> => {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(items.length, Math.max(1, concurrency)) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await mapper(items[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+};
 
 const truncateAtNaturalBoundary = (value: string, maxLength: number) => {
   if (value.length <= maxLength) return value.trim();
@@ -54,15 +232,6 @@ const truncateAtNaturalBoundary = (value: string, maxLength: number) => {
   return clipped ? `${clipped}…` : '';
 };
 
-const stripHtml = (value: unknown, maxLength: number) =>
-  text(value, maxLength)
-    .replace(/<[^>]*>/g, '')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>');
-
 const requestJson = async (
   url: URL,
   requestSignal?: AbortSignal,
@@ -78,8 +247,7 @@ const requestJson = async (
     cache: 'no-store',
   });
   if (!response.ok) throw new Error(`research_http_${response.status}`);
-  const body = await response.text();
-  if (body.length > maxResponseChars) throw new Error('research_response_too_large');
+  const body = await readLimitedResponseText(response, maxResponseChars);
   return JSON.parse(body) as unknown;
 };
 
@@ -93,6 +261,25 @@ const createResource = (resource: LearningResource): LearningResource => {
     url: resource.url.trim().slice(0, 700),
     ...(thumbnailUrl && /^https?:\/\//i.test(thumbnailUrl) ? { thumbnailUrl } : {}),
     ...(author ? { author } : {}),
+  };
+};
+
+export const createFallbackLearningResearch = (topic: string, subjectName: string): LearningResearch => {
+  const query = [subjectName, topic].filter((value) => value && value !== 'A combinar').join(': ').slice(0, 180)
+    || topic.trim().slice(0, 180)
+    || 'tema de estudo';
+  return {
+    query,
+    searchedAt: new Date().toISOString(),
+    providers: ['Busca externa'],
+    resources: [createResource({
+      id: `search-fallback-${stableResearchHash(query)}`,
+      provider: 'Busca externa',
+      kind: 'search',
+      title: `Pesquisar: ${topic || 'tema de estudo'}`,
+      description: 'A busca automática não confirmou fontes nesta tentativa. Abra a pesquisa externa para consultar resultados atualizados.',
+      url: `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
+    })],
   };
 };
 
@@ -289,8 +476,7 @@ const searchYouTubePage = async (query: string, requestSignal?: AbortSignal): Pr
         },
       });
       if (!response.ok) continue;
-      const html = await response.text();
-      if (html.length > 2_000_000) continue;
+      const html = await readLimitedResponseText(response, 2_000_000);
       const videos = extractYouTubeVideos(parseYouTubeInitialData(html), query);
       if (videos.length > 0) return videos;
     } catch {
@@ -341,8 +527,8 @@ const searchYouTubeFromDuckDuckGo = async (query: string, requestSignal?: AbortS
       },
     });
     if (!response.ok) return [];
-    const html = await response.text();
-    return html.length <= 2_000_000 ? extractYouTubeVideosFromSearchHtml(html, query) : [];
+    const html = await readLimitedResponseText(response, 2_000_000);
+    return extractYouTubeVideosFromSearchHtml(html, query);
   } catch {
     return [];
   }
@@ -369,26 +555,7 @@ const searchYouTubeFromWeb = async (query: string, requestSignal?: AbortSignal) 
   }
 };
 
-const decodeWikiEntities = (value: string) => {
-  const namedEntities: Record<string, string> = {
-    amp: '&', apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>',
-    aacute: '\u00e1', Aacute: '\u00c1', acirc: '\u00e2', Acirc: '\u00c2', atilde: '\u00e3', Atilde: '\u00c3',
-    agrave: '\u00e0', Agrave: '\u00c0', eacute: '\u00e9', Eacute: '\u00c9', ecirc: '\u00ea', Ecirc: '\u00ca',
-    iacute: '\u00ed', Iacute: '\u00cd', oacute: '\u00f3', Oacute: '\u00d3', ocirc: '\u00f4', Ocirc: '\u00d4',
-    otilde: '\u00f5', Otilde: '\u00d5', uacute: '\u00fa', Uacute: '\u00da', ccedil: '\u00e7', Ccedil: '\u00c7',
-    ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
-  };
-  return value
-    .replace(/&([a-zA-Z]+);/g, (entity, name: string) => namedEntities[name] ?? entity)
-    .replace(/&#(\d+);/g, (entity, code: string) => {
-      const point = Number(code);
-      return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
-    })
-    .replace(/&#x([\da-f]+);/gi, (entity, code: string) => {
-      const point = Number.parseInt(code, 16);
-      return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
-    });
-};
+const decodeWikiEntities = decodeHtmlEntities;
 
 const removeWikiElements = (
   html: string,
@@ -877,7 +1044,12 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
 
   const pageImage = text(page.pageimage, 180);
   const pageExcerpt = wikiHtmlToMarkdown(page.extract, MAX_WIKIPEDIA_EXCERPT_CHARS);
-  const parsedArticleHtml = await fetchWikipediaArticleHtml(primaryCandidate.title, requestSignal);
+  let parsedArticleHtml: string | null = null;
+  try {
+    parsedArticleHtml = await fetchWikipediaArticleHtml(primaryCandidate.title, requestSignal);
+  } catch {
+    // Keep the article search result even if optional HTML enrichment fails.
+  }
   const curatedExcerpt = parsedArticleHtml
     ? curateWikipediaExcerpt(parsedArticleHtml, query, primaryCandidate.title, pageImage)
     : insertRepresentativeWikipediaImage(pageExcerpt, pageImage);
@@ -901,7 +1073,12 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
     .slice(0, MAX_WIKIPEDIA_IMAGE_CANDIDATES)
     .map(({ title }) => title);
   const thumbnail = isRecord(page.thumbnail) ? text(page.thumbnail.source, 700) : '';
-  const imageDetails = await fetchWikipediaImages(prioritizedImageTitles, requestSignal);
+  let imageDetails = new Map<string, LearningWikipediaImage>();
+  try {
+    imageDetails = await fetchWikipediaImages(prioritizedImageTitles, requestSignal);
+  } catch {
+    // Images are enrichment; a failure must not discard the text source.
+  }
   const articleImages = Array.from(new Map(prioritizedImageTitles.flatMap((title) => {
     const detail = imageDetails.get(wikipediaTitleKey(title));
     return detail ? [[wikipediaTitleKey(detail.fileTitle), detail] as const] : [];
@@ -1019,25 +1196,48 @@ const searchYouTubeWithoutApiKey = async (query: string, requestSignal?: AbortSi
     url: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query),
   })];
 };
-const searchWeb = async (query: string, requestSignal?: AbortSignal): Promise<LearningResource[]> => {
+const searchWeb = async (
+  query: string,
+  requestSignal?: AbortSignal,
+  useDuckDuckGoFallback = true,
+): Promise<LearningResource[]> => {
   const apiKey = process.env.BRAVE_SEARCH_API_KEY?.trim();
-  if (!apiKey) return [];
+  const webSearchFallback = async () => (await searchDuckDuckGoResults(query, undefined, requestSignal))
+    .slice(0, 4)
+    .map((result, index) => createResource({
+      id: `web-${stableResearchHash(canonicalResearchUrl(result.url) || result.url)}-${index + 1}`,
+      provider: 'Web',
+      kind: 'reference',
+      title: result.title,
+      description: result.description || 'Fonte externa relacionada ao tema.',
+      url: result.url,
+      ...(result.thumbnailUrl ? { thumbnailUrl: result.thumbnailUrl } : {}),
+    }));
+  if (!apiKey) return useDuckDuckGoFallback ? webSearchFallback() : [];
 
   const url = new URL('https://api.search.brave.com/res/v1/web/search');
   url.searchParams.set('q', query);
   url.searchParams.set('count', '4');
   url.searchParams.set('search_lang', 'pt-br');
   url.searchParams.set('country', 'br');
-  const payload = await requestJson(url, requestSignal, { 'X-Subscription-Token': apiKey });
-  if (!isRecord(payload) || !isRecord(payload.web) || !Array.isArray(payload.web.results)) return [];
+  let payload: unknown;
+  try {
+    payload = await requestJson(url, requestSignal, { 'X-Subscription-Token': apiKey });
+  } catch (error) {
+    if (requestSignal?.aborted) throw error;
+    return useDuckDuckGoFallback ? webSearchFallback() : [];
+  }
+  if (!isRecord(payload) || !isRecord(payload.web) || !Array.isArray(payload.web.results)) {
+    return useDuckDuckGoFallback ? webSearchFallback() : [];
+  }
 
-  return payload.web.results.flatMap((item, index) => {
+  const results = payload.web.results.flatMap((item) => {
     if (!isRecord(item)) return [];
     const title = text(item.title, 180);
     const resourceUrl = text(item.url, 700);
-    if (!title || !/^https?:\/\//i.test(resourceUrl)) return [];
+    if (!title || !isAllowedPublicResearchUrl(resourceUrl)) return [];
     return [createResource({
-      id: `web-${index + 1}-${encodeURIComponent(resourceUrl).slice(0, 40)}`,
+      id: `web-${stableResearchHash(canonicalResearchUrl(resourceUrl) || resourceUrl)}`,
       provider: 'Web',
       kind: 'reference',
       title,
@@ -1050,6 +1250,7 @@ const searchWeb = async (query: string, requestSignal?: AbortSignal): Promise<Le
       ),
     })];
   });
+  return results.length > 0 || !useDuckDuckGoFallback ? results : webSearchFallback();
 };
 
 type EducationalSearchResult = {
@@ -1061,6 +1262,22 @@ type EducationalSearchResult = {
   license?: string;
   images?: Array<{ url: string; alt: string }>;
   pdfUrl?: string;
+};
+
+const isAllowedPublicResearchUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLocaleLowerCase('en-US').replace(/^www\./, '');
+    const allowedProtocol = url.protocol === 'https:' || url.protocol === 'http:';
+    const allowedPort = !url.port || (url.protocol === 'https:' ? url.port === '443' : url.port === '80');
+    return allowedProtocol
+      && !url.username
+      && !url.password
+      && allowedPort
+      && !/(?:^|\.)(?:duckduckgo\.com|google\.[a-z.]+|bing\.com|yahoo\.com|brave\.com)$/i.test(host);
+  } catch {
+    return false;
+  }
 };
 
 const isAllowedEducationalSourceUrl = (value: string, domain: string) => {
@@ -1076,13 +1293,13 @@ const isAllowedEducationalSourceUrl = (value: string, domain: string) => {
   }
 };
 
-const searchEducationalSourceWithDuckDuckGo = async (
+const searchDuckDuckGoResults = async (
   query: string,
-  domain: string,
+  domain: string | undefined,
   requestSignal?: AbortSignal,
 ): Promise<EducationalSearchResult[]> => {
   const url = new URL('https://html.duckduckgo.com/html/');
-  url.searchParams.set('q', `site:${domain} ${query}`);
+  url.searchParams.set('q', domain ? `site:${domain} ${query}` : query);
   url.searchParams.set('kl', 'br-pt');
   const signal = requestSignal
     ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
@@ -1097,9 +1314,8 @@ const searchEducationalSourceWithDuckDuckGo = async (
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36',
       },
     });
-    if (!response.ok) return [];
-    const html = await response.text();
-    if (html.length > 1_500_000) return [];
+    if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('html')) return [];
+    const html = await readLimitedResponseText(response, 1_500_000);
 
     const results: EducationalSearchResult[] = [];
     const seen = new Set<string>();
@@ -1119,16 +1335,20 @@ const searchEducationalSourceWithDuckDuckGo = async (
       } catch {
         continue;
       }
-      if (!isAllowedEducationalSourceUrl(resultUrl, domain) || seen.has(resultUrl)) continue;
-      const title = stripHtml(decodeWikiEntities(anchor[2] ?? ''), 180);
+      const isAllowedResult = domain
+        ? isAllowedEducationalSourceUrl(resultUrl, domain)
+        : isAllowedPublicResearchUrl(resultUrl);
+      const canonicalUrl = canonicalResearchUrl(resultUrl);
+      if (!isAllowedResult || !canonicalUrl || seen.has(canonicalUrl)) continue;
+      const title = stripHtml(anchor[2] ?? '', 180);
       if (!title) continue;
       const position = anchor.index ?? 0;
       const nextPosition = resultAnchors[index + 1]?.index ?? position + 6_000;
       const resultBlock = html.slice(position, Math.min(html.length, nextPosition));
       const snippet = Array.from(resultBlock.matchAll(/<([a-z][\w-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi))
         .find((match) => /\bresult__snippet\b/i.test(match[2] ?? ''));
-      const description = snippet ? stripHtml(decodeWikiEntities(snippet[3] ?? ''), 2_000) : '';
-      seen.add(resultUrl);
+      const description = snippet ? stripHtml(snippet[3] ?? '', 2_000) : '';
+      seen.add(canonicalUrl);
       results.push({
         title,
         url: resultUrl,
@@ -1142,6 +1362,12 @@ const searchEducationalSourceWithDuckDuckGo = async (
     return [];
   }
 };
+
+const searchEducationalSourceWithDuckDuckGo = (
+  query: string,
+  domain: string,
+  requestSignal?: AbortSignal,
+) => searchDuckDuckGoResults(query, domain, requestSignal);
 
 const sourcePageAttribute = (attributes: string, name: string) => {
   const match = attributes.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
@@ -1166,8 +1392,7 @@ const searchEduCapes = async (query: string, requestSignal?: AbortSignal): Promi
       },
     });
     if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('html')) return [];
-    const html = await response.text();
-    if (html.length > 1_500_000) return [];
+    const html = await readLimitedResponseText(response, 1_500_000);
 
     const results: EducationalSearchResult[] = [];
     const seen = new Set<string>();
@@ -1223,16 +1448,13 @@ const searchEducare = async (query: string, requestSignal?: AbortSignal): Promis
         body,
       });
       if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('json')) return [];
-      const responseText = await response.text();
-      if (responseText.length > MAX_EDUCARE_SEARCH_RESPONSE_CHARS) return [];
+      const responseText = await readLimitedResponseText(response, MAX_EDUCARE_SEARCH_RESPONSE_CHARS);
       const payload: unknown = JSON.parse(responseText);
       if (!isRecord(payload) || !Array.isArray(payload.data)) return [];
       return payload.data.flatMap((item): EducationalSearchResult[] => {
         if (!isRecord(item)) return [];
         const title = text(item.title, 180);
-        const description = text(item.description, 12_000)
-          .replace(/([,;:!?])(?=[A-Za-z\u00c0-\u00ff])/g, '$1 ')
-          .replace(/\.([A-Z\u00c0-\u00dd])/g, '. $1');
+        const description = stripHtml(item.description, 12_000);
         const resourceId = text(item.resource_id, 120);
         if (!title || !resourceId) return [];
         const slug = text(item.slug, 300);
@@ -1281,6 +1503,7 @@ const searchEducare = async (query: string, requestSignal?: AbortSignal): Promis
 const fetchEducationalSourcePreview = async (
   result: EducationalSearchResult,
   domain: string,
+  topicQuery: string,
   requestSignal?: AbortSignal,
 ) => {
   if (!isAllowedEducationalSourceUrl(result.url, domain)
@@ -1304,9 +1527,16 @@ const fetchEducationalSourcePreview = async (
       });
       if (![301, 302, 303, 307, 308].includes(response.status)) break;
       const location = response.headers.get('location');
-      if (!location || redirectCount === 2) return null;
+      if (!location || redirectCount === 2) {
+        await response.body?.cancel().catch(() => undefined);
+        return null;
+      }
       const redirectedUrl = new URL(location, pageUrl);
-      if (!isAllowedEducationalSourceUrl(redirectedUrl.toString(), domain)) return null;
+      if (!isAllowedEducationalSourceUrl(redirectedUrl.toString(), domain)) {
+        await response.body?.cancel().catch(() => undefined);
+        return null;
+      }
+      await response.body?.cancel().catch(() => undefined);
       pageUrl = redirectedUrl;
     }
     if (!response || !response.ok) return null;
@@ -1322,8 +1552,7 @@ const fetchEducationalSourcePreview = async (
       };
     }
     if (!contentType.includes('html')) return null;
-    const html = await response.text();
-    if (html.length > 1_500_000) return null;
+    const html = await readLimitedResponseText(response, 1_500_000);
 
     const metadata = new Map<string, string[]>();
     for (const match of html.matchAll(/<meta\b([^>]*)>/gi)) {
@@ -1341,12 +1570,36 @@ const fetchEducationalSourcePreview = async (
     const bodyMatch = html.match(/<(main|article)\b[^>]*>([\s\S]*?)<\/\1>/i);
     const articleHtml = bodyMatch?.[2] ?? html;
     const body = articleHtml
-      .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
-    const paragraphs = Array.from(body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
-      .map((match) => stripHtml(decodeWikiEntities(match[1] ?? ''), 4_000))
-      .filter((paragraph) => paragraph.length > 60)
-      .slice(0, 8);
-    const pageText = truncateAtNaturalBoundary(paragraphs.join('\n\n'), MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+      .replace(/<(script|style|noscript|svg|head|title|nav|header|footer|aside|form)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+    const paragraphMatches = Array.from(body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi));
+    const textBlocks = paragraphMatches.length >= 2
+      ? paragraphMatches
+      : Array.from(body.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi));
+    const queryTerms = queryTermsFor(topicQuery);
+    const paragraphs = textBlocks
+      .map((match, index) => ({
+        index,
+        text: stripHtml(match[1] ?? '', 4_000),
+      }))
+      .filter(({ text: paragraph }) => paragraph.length > 60);
+    const relevantParagraphs = paragraphs
+      .map((paragraph) => ({
+        ...paragraph,
+        score: scoreSearchRelevance(queryTerms, '', paragraph),
+      }))
+      .filter((paragraph) => paragraph.score > 0)
+      .sort((left, right) => right.score - left.score || left.index - right.index)
+      .slice(0, 8)
+      .sort((left, right) => left.index - right.index);
+    const selectedParagraphs = relevantParagraphs.length > 0
+      ? relevantParagraphs
+      : paragraphs.slice(0, 8);
+    const selectedText = selectedParagraphs.map(({ text: paragraph }) => paragraph).join('\n\n');
+    const fallbackBodyText = selectedText.length >= 160 ? '' : stripHtml(body, MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    const pageText = truncateAtNaturalBoundary(
+      selectedText.length >= 160 ? selectedText : fallbackBodyText || selectedText,
+      MAX_SOURCE_ARTICLE_EXCERPT_CHARS,
+    );
     const firstPageImage = Array.from(body.matchAll(/<img\b([^>]*)>/gi))
       .map((match) => ({
         url: sourcePageAttribute(match[1] ?? '', 'src') || sourcePageAttribute(match[1] ?? '', 'data-src'),
@@ -1362,7 +1615,7 @@ const fetchEducationalSourcePreview = async (
         imageUrl = '';
       }
     }
-    const metadataExcerpt = getMeta(
+    const metadataExcerpt = stripHtml(getMeta(
       'citation_abstract',
       'dcterms.abstract',
       'dc.description.abstract',
@@ -1371,12 +1624,13 @@ const fetchEducationalSourcePreview = async (
       'og:description',
       'description',
       'twitter:description',
-    );
-    const excerpt = metadataExcerpt.length >= 160
-      ? truncateAtNaturalBoundary(metadataExcerpt, MAX_SOURCE_ARTICLE_EXCERPT_CHARS)
-      : pageText.length >= 160
-        ? pageText
-        : truncateAtNaturalBoundary(metadataExcerpt || result.description, MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    ), MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    const excerpt = [metadataExcerpt, pageText, result.description]
+      .filter((candidate) => candidate.trim().length > 0)
+      .map((candidate) => truncateAtNaturalBoundary(candidate, MAX_SOURCE_ARTICLE_EXCERPT_CHARS))
+      .sort((left, right) => scoreSearchRelevance(queryTerms, result.title, right, topicQuery)
+        - scoreSearchRelevance(queryTerms, result.title, left, topicQuery)
+        || right.length - left.length)[0] ?? '';
     return {
       excerpt,
       imageUrl,
@@ -1408,13 +1662,16 @@ const searchEducationalSource = async (
   requestSignal?: AbortSignal,
 ) => {
   const topicQuery = query.split(':').slice(1).join(':').trim() || query;
-  const queryTerms = topicQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
-    .split(/[^a-z0-9]+/)
-    .filter((term) => term.length > 2 && !['com', 'das', 'dos', 'para', 'por', 'uma', 'uns', 'the'].includes(term))
-    .map((term) => term.length > 4 && term.endsWith('s') ? term.slice(0, -1) : term);
-  const searchTextMatchesQuery = (value: string) => {
-    const normalized = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-    return queryTerms.length === 0 || queryTerms.some((term) => normalized.includes(term));
+  const queryTerms = queryTermsFor(topicQuery);
+  const requiredMatches = source.id === 'educare'
+    ? Math.min(2, queryTerms.length)
+    : queryTerms.length >= 3 ? 2 : 1;
+  const searchTextMatchesQuery = (title: string, description = '') => {
+    if (queryTerms.length === 0) return source.id !== 'educare';
+    const matchedTerms = countMatchedQueryTerms(queryTerms, `${title} ${description}`);
+    const titleMatches = countMatchedQueryTerms(queryTerms, title);
+    return matchedTerms >= requiredMatches
+      && (source.id !== 'educare' || titleMatches > 0);
   };
   let results: EducationalSearchResult[] = [];
   if (source.id === 'educapes') {
@@ -1422,62 +1679,91 @@ const searchEducationalSource = async (
   } else if (source.id === 'educare') {
     results = await searchEducare(query, requestSignal);
   }
-  if (results.length === 0) {
-    try {
-      results = (await searchWeb(`${query} site:${source.domain}`, requestSignal))
+  if (!results.some((result) => searchTextMatchesQuery(result.title, result.description))) {
+    const webSearchTask = process.env.BRAVE_SEARCH_API_KEY?.trim()
+      ? searchWeb(`${query} site:${source.domain}`, requestSignal, false)
+      : Promise.resolve([] as LearningResource[]);
+    const [webSearch, duckDuckGoSearch] = await Promise.allSettled([
+      webSearchTask,
+      searchEducationalSourceWithDuckDuckGo(query, source.domain, requestSignal),
+    ]);
+    const webResults = webSearch.status === 'fulfilled'
+      ? webSearch.value
         .filter((resource) => isAllowedEducationalSourceUrl(resource.url, source.domain))
         .slice(0, 4)
-        .map((resource) => ({
+        .map((resource): EducationalSearchResult => ({
           title: resource.title,
           url: resource.url,
           description: resource.description,
           ...(resource.thumbnailUrl ? { thumbnailUrl: resource.thumbnailUrl } : {}),
           ...(new URL(resource.url).pathname.toLocaleLowerCase('en-US').endsWith('.pdf') ? { pdfUrl: resource.url } : {}),
-        }));
-    } catch {
-      results = [];
-    }
-  }
-  if (results.length === 0 || (source.id !== 'educapes'
-    && !results.some((result) => searchTextMatchesQuery(`${result.title} ${result.description}`)))) {
-    const duckDuckGoResults = await searchEducationalSourceWithDuckDuckGo(query, source.domain, requestSignal);
-    const seenUrls = new Set(results.map((result) => result.url));
-    results.push(...duckDuckGoResults.filter((result) => !seenUrls.has(result.url)));
+        }))
+      : [];
+    results.push(...webResults);
+    if (duckDuckGoSearch.status === 'fulfilled') results.push(...duckDuckGoSearch.value);
   }
 
-  const candidates = results
+  const uniqueResults = new Map<string, EducationalSearchResult>();
+  for (const result of results) {
+    const canonicalUrl = canonicalResearchUrl(result.url);
+    if (!canonicalUrl) continue;
+    const existing = uniqueResults.get(canonicalUrl);
+    if (!existing) {
+      uniqueResults.set(canonicalUrl, result);
+    } else if (result.description.length > existing.description.length) {
+      uniqueResults.set(canonicalUrl, {
+        ...existing,
+        ...result,
+        author: result.author || existing.author,
+        license: result.license || existing.license,
+        thumbnailUrl: result.thumbnailUrl || existing.thumbnailUrl,
+        images: result.images?.length ? result.images : existing.images,
+        pdfUrl: result.pdfUrl || existing.pdfUrl,
+      });
+    } else {
+      uniqueResults.set(canonicalUrl, {
+        ...existing,
+        author: existing.author || result.author,
+        license: existing.license || result.license,
+        thumbnailUrl: existing.thumbnailUrl || result.thumbnailUrl,
+        images: existing.images?.length ? existing.images : result.images,
+        pdfUrl: existing.pdfUrl || result.pdfUrl,
+      });
+    }
+  }
+
+  const candidates = Array.from(uniqueResults.values())
     .filter((result) => isAllowedEducationalSourceUrl(result.url, source.domain))
     .filter((result) => {
       const path = new URL(result.url).pathname;
       return path !== '/' && !/\/(?:entrar|login|sobre|ajuda|home|busca|search|resource\/search)\/?$/i.test(path);
     })
-    .filter((result) => searchTextMatchesQuery(`${result.title} ${result.description}`))
-    .sort((left, right) => {
-      const relevance = (result: EducationalSearchResult) => {
-        const title = result.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-        const description = result.description.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-        const titleMatches = queryTerms.filter((term) => title.includes(term)).length;
-        const matchedTerms = queryTerms.filter((term) => title.includes(term) || description.includes(term)).length;
-        return titleMatches * 5 + (matchedTerms - titleMatches) * 2 + Math.min(4, Math.floor(description.length / 600));
-      };
-      return relevance(right) - relevance(left);
-    })
-    .slice(0, 4);
-  const previews = await Promise.all(candidates.map((result) => fetchEducationalSourcePreview(result, source.domain, requestSignal)));
+    .filter((result) => searchTextMatchesQuery(result.title, result.description))
+    .sort((left, right) => scoreSearchRelevance(queryTerms, right.title, right.description, topicQuery)
+      - scoreSearchRelevance(queryTerms, left.title, left.description, topicQuery))
+    .slice(0, MAX_SOURCE_PREVIEW_CANDIDATES);
+  const previews = await mapWithConcurrency(
+    candidates,
+    SOURCE_PREVIEW_CONCURRENCY,
+    (result) => fetchEducationalSourcePreview(result, source.domain, topicQuery, requestSignal),
+  );
   const rankedCandidates = candidates.flatMap((result, index) => {
     const preview = previews[index];
     const excerptCandidates = [preview?.excerpt, result.description]
       .filter((value): value is string => Boolean(value?.trim()))
-      .sort((left, right) => right.length - left.length);
-    const excerpt = truncateAtNaturalBoundary(excerptCandidates[0] ?? '', MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+      .map((value) => truncateAtNaturalBoundary(value, MAX_SOURCE_ARTICLE_EXCERPT_CHARS))
+      .sort((left, right) => scoreSearchRelevance(queryTerms, result.title, right, topicQuery)
+        - scoreSearchRelevance(queryTerms, result.title, left, topicQuery)
+        || right.length - left.length);
+    const excerpt = excerptCandidates[0] ?? '';
     const isGenericExcerpt = /^(?:recurso do portal relacionado|recurso educacional de .* relacionado|fonte externa relacionada)/i.test(excerpt.trim());
-    const haystack = `${result.title} ${isGenericExcerpt ? '' : excerpt}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-    const matchedTerms = queryTerms.filter((term) => haystack.includes(term)).length;
-    const titleText = result.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-    const titleMatches = queryTerms.filter((term) => titleText.includes(term)).length;
-    if (matchedTerms === 0 || (isGenericExcerpt && titleMatches === 0)) return [];
+    const relevantExcerpt = isGenericExcerpt ? '' : excerpt;
+    const matchedTerms = countMatchedQueryTerms(queryTerms, `${result.title} ${relevantExcerpt}`);
+    const titleMatches = countMatchedQueryTerms(queryTerms, result.title);
+    if (queryTerms.length > 0 && matchedTerms < requiredMatches) return [];
+    if (source.id === 'educare' && (queryTerms.length === 0 || titleMatches === 0)) return [];
     if (!excerpt || excerpt.trim().length < 80) return [];
-    const score = titleMatches * 5 + (matchedTerms - titleMatches) * 2 + Math.min(4, Math.floor(excerpt.length / 600));
+    const score = scoreSearchRelevance(queryTerms, result.title, relevantExcerpt, topicQuery);
     return [{ result, preview, excerpt, score }];
   }).sort((a, b) => b.score - a.score).slice(0, 2);
 
@@ -1503,7 +1789,7 @@ const searchEducationalSource = async (
     const author = preview?.author || result.author || '';
     const license = preview?.license || result.license || '';
     resources.push(createResource({
-      id: `source-${source.id}-${encodeURIComponent(result.url).slice(0, 44)}`,
+      id: `source-${source.id}-${stableResearchHash(canonicalResearchUrl(result.url) || result.url)}`,
       provider: source.provider,
       kind: 'reference',
       title: result.title,
@@ -1531,33 +1817,100 @@ const searchEducationalSources = async (query: string, requestSignal?: AbortSign
   return results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
 };
 
+const diversifyResearchResources = (resources: LearningResource[], limit: number) => {
+  const groups = new Map<string, LearningResource[]>();
+  const searchResources: LearningResource[] = [];
+  for (const resource of resources) {
+    if (resource.kind === 'search') {
+      searchResources.push(resource);
+      continue;
+    }
+    const group = groups.get(resource.provider) ?? [];
+    group.push(resource);
+    groups.set(resource.provider, group);
+  }
+
+  const selected: LearningResource[] = [];
+  const selectedUrls = new Set<string>();
+  const providers = Array.from(groups.keys());
+  const addProviderResource = (provider: string, index: number) => {
+    const resource = groups.get(provider)?.[index];
+    if (!resource || selected.length >= limit) return;
+    const canonicalUrl = canonicalResearchUrl(resource.url) || resource.url;
+    if (selectedUrls.has(canonicalUrl)) return;
+    selectedUrls.add(canonicalUrl);
+    selected.push(resource);
+  };
+
+  providers.forEach((provider) => addProviderResource(provider, 0));
+  ['YouTube', 'Wikipedia', 'Web'].forEach((provider) => addProviderResource(provider, 1));
+
+  for (let index = 1; selected.length < limit; index += 1) {
+    const previousLength = selected.length;
+    providers.forEach((provider) => addProviderResource(provider, index));
+    if (selected.length === previousLength) break;
+  }
+
+  for (const resource of searchResources) {
+    if (selected.length >= limit) break;
+    const canonicalUrl = canonicalResearchUrl(resource.url) || resource.url;
+    if (selectedUrls.has(canonicalUrl)) continue;
+    selectedUrls.add(canonicalUrl);
+    selected.push(resource);
+  }
+  return selected;
+};
+
 export async function researchLearningTopic(
   topic: string,
   subjectName: string,
   requestSignal?: AbortSignal,
 ): Promise<LearningResearch> {
   const query = [subjectName, topic].filter((value) => value && value !== 'A combinar').join(': ').slice(0, 180);
-  const cacheKey = `${RESEARCH_CACHE_VERSION}:${query.toLocaleLowerCase('pt-BR')}`;
+  const cacheKey = `${RESEARCH_CACHE_VERSION}:${normalizeResearchText(query).replace(/\s+/g, ' ').trim()}`;
   const cached = researchCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const researchSignal = requestSignal
+    ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TOTAL_TIMEOUT_MS)])
+    : AbortSignal.timeout(RESEARCH_TOTAL_TIMEOUT_MS);
 
   const results = await Promise.allSettled([
-    searchYouTube(query, requestSignal),
-    searchWikipedia(query, requestSignal),
-    searchEducationalSources(query, requestSignal),
-    searchWeb(query, requestSignal),
+    searchYouTube(query, researchSignal),
+    searchWikipedia(query, researchSignal),
+    searchEducationalSources(query, researchSignal),
+    searchWeb(query, researchSignal),
   ]);
 
   if (requestSignal?.aborted) {
     throw new DOMException('Pesquisa cancelada.', 'AbortError');
   }
 
-  const youtubeResources = results[0].status === 'fulfilled' ? results[0].value : [];
+  let youtubeResources = results[0].status === 'fulfilled' ? results[0].value : [];
   const wikipediaResearch = results[1].status === 'fulfilled'
     ? results[1].value
     : { resources: [], articles: [] };
   const educationalResearch = results[2].status === 'fulfilled' ? results[2].value : [];
-  const webResources = results[3].status === 'fulfilled' ? results[3].value : [];
+  let webResources = results[3].status === 'fulfilled' ? results[3].value : [];
+  const initialResources = [
+    ...youtubeResources,
+    ...wikipediaResearch.resources,
+    ...educationalResearch.flatMap((result) => result.resources),
+    ...webResources,
+  ];
+  const fallbackQuery = topic.trim().slice(0, 180);
+  if (
+    initialResources.length === 0
+    && fallbackQuery
+    && normalizeResearchText(fallbackQuery) !== normalizeResearchText(query)
+    && !researchSignal.aborted
+  ) {
+    const fallbackResults = await Promise.allSettled([
+      searchYouTube(fallbackQuery, researchSignal),
+      searchWeb(fallbackQuery, researchSignal),
+    ]);
+    if (fallbackResults[0].status === 'fulfilled') youtubeResources = fallbackResults[0].value;
+    if (fallbackResults[1].status === 'fulfilled') webResources = fallbackResults[1].value;
+  }
   const sourceArticles = educationalResearch.flatMap((result) => result.articles);
   const resources = [
     ...educationalResearch.flatMap((result) => result.resources),
@@ -1565,7 +1918,35 @@ export async function researchLearningTopic(
     ...wikipediaResearch.resources,
     ...webResources,
   ];
-  const uniqueResources = Array.from(new Map(resources.map((resource) => [resource.url, resource])).values()).slice(0, MAX_RESOURCES);
+  const uniqueResourcesByUrl = new Map<string, LearningResource>();
+  for (const resource of resources) {
+    const key = canonicalResearchUrl(resource.url) || resource.url;
+    const previous = uniqueResourcesByUrl.get(key);
+    if (!previous) {
+      uniqueResourcesByUrl.set(key, resource);
+      continue;
+    }
+    const resourceRank = (item: LearningResource) =>
+      (item.kind === 'video' ? 4 : item.kind === 'reference' ? 3 : 1)
+      + (item.thumbnailUrl ? 1 : 0)
+      + (item.description.length >= 100 ? 1 : 0);
+    const preferred = resourceRank(resource) > resourceRank(previous) ? resource : previous;
+    uniqueResourcesByUrl.set(key, {
+      ...previous,
+      ...preferred,
+      description: resource.description.length > previous.description.length ? resource.description : previous.description,
+      thumbnailUrl: preferred.thumbnailUrl || resource.thumbnailUrl || previous.thumbnailUrl,
+      author: preferred.author || resource.author || previous.author,
+    });
+  }
+  const uniqueResources = diversifyResearchResources(Array.from(uniqueResourcesByUrl.values()), MAX_RESOURCES);
+  const uniqueSourceArticles = Array.from(new Map(sourceArticles.map((article) => [
+    canonicalResearchUrl(article.url) || article.url,
+    article,
+  ])).values()).slice(0, 10);
+  if (uniqueResources.length === 0) {
+    uniqueResources.push(...createFallbackLearningResearch(topic, subjectName).resources);
+  }
 
   const research = {
     query,
@@ -1573,9 +1954,11 @@ export async function researchLearningTopic(
     providers: Array.from(new Set(uniqueResources.map((resource) => resource.provider))),
     resources: uniqueResources,
     ...(wikipediaResearch.articles.length > 0 ? { wikipediaArticles: wikipediaResearch.articles } : {}),
-    ...(sourceArticles.length > 0 ? { sourceArticles } : {}),
+    ...(uniqueSourceArticles.length > 0 ? { sourceArticles: uniqueSourceArticles } : {}),
   };
-  if (!resources.some((resource) => resource.kind === 'search')) {
+  const hasUsefulResearch = uniqueResources.some((resource) => resource.kind !== 'search')
+    || uniqueSourceArticles.length > 0;
+  if (!researchSignal.aborted && hasUsefulResearch) {
     researchCache.set(cacheKey, { expiresAt: Date.now() + RESEARCH_CACHE_TTL_MS, value: research });
   }
   if (researchCache.size > 100) {
