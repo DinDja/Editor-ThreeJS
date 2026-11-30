@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ClipboardCheck,
   CircleCheck,
-  Clock3,
   ExternalLink,
   FlaskConical,
   FolderOpen,
@@ -19,7 +18,6 @@ import {
   Lightbulb,
   LoaderCircle,
   MessageCircle,
-  Pause,
   Play,
   Rocket,
   Send,
@@ -41,6 +39,7 @@ import {
   type LearningMessage,
   type LearningProjectState,
   type LearningResource,
+  type LearningSourceArticle,
   type LearningSessionSummary,
   type TeacherActionSuggestion,
   type TeacherApiResponse,
@@ -167,14 +166,14 @@ const parseGeneratedMeshes = (value: unknown): GeneratedMesh[] => {
 
 const levelLabels: Record<LearningLevel, string> = {
   beginner: '1ª ano',
-  intermediate: '2º ano',
-  advanced: '3º ano',
+  intermediate: '2ª ano',
+  advanced: '3ª ano',
 };
 
 const levelDetails: Record<LearningLevel, { description: string; tone: string; icon: LucideIcon }> = {
   beginner: {
     description: 'Primeiros contatos, com linguagem simples e exemplos do dia a dia.',
-    tone: 'text-rose-700',
+    tone: 'text-[#a33a33]',
     icon: Sprout,
   },
   intermediate: {
@@ -240,23 +239,23 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
     <details ref={detailsRef} className="relative">
       <summary
         aria-label={`Modelo do Coru: ${providerName[selectedModel.provider]} ${selectedModel.name}`}
-        className="flex max-w-64 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none transition hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-rose-300 [&::-webkit-details-marker]:hidden"
+        className="flex max-w-64 cursor-pointer list-none items-center gap-2 rounded-full border border-[#e8ded5] bg-[#fffdfa]/85 px-3 py-2 outline-none transition hover:border-[#d7b7ad] hover:bg-[#fffdfa] focus-visible:ring-2 focus-visible:ring-[#b93832]/35 [&::-webkit-details-marker]:hidden"
       >
         <AIModelBrandMark provider={selectedModel.provider} className="size-5 shrink-0" />
         <span className="min-w-0 text-left">
-          <span className={`block text-[9px] font-semibold uppercase tracking-[0.12em] ${providerColor[selectedModel.provider]}`}>
+          <span className={`block text-[10px] font-semibold uppercase tracking-[0.1em] ${providerColor[selectedModel.provider]}`}>
             {providerName[selectedModel.provider]}
           </span>
-          <span className="block truncate text-[11px] font-medium text-slate-800">{selectedModel.name}</span>
+          <span className="block truncate text-[12px] font-medium text-[#403a34]">{selectedModel.name}</span>
         </span>
-        <ChevronDown size={14} className="shrink-0 text-neutral-500" aria-hidden="true" />
+        <ChevronDown size={14} className="shrink-0 text-[#81776c]" aria-hidden="true" />
       </summary>
       <div
         role="group"
         aria-label="Modelos de IA disponíveis para o Coru"
-        className="absolute right-0 top-full z-[80] mt-2 max-h-[18rem] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+        className="absolute right-0 top-full z-[80] mt-2 max-h-[18rem] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overflow-x-hidden rounded-[1.4rem_0.7rem_1.4rem_0.7rem] border border-[#e8ded5] bg-[#fffdfa] p-2 shadow-xl shadow-[#514438]/12"
       >
-        <p className="px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-semibold text-[#756d63]">
           Escolha o modelo
         </p>
         {models.map((model) => (
@@ -270,7 +269,7 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
               onModelChange(model.id);
               if (detailsRef.current) detailsRef.current.open = false;
             }}
-            className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
+            className={`flex w-full items-start gap-2.5 rounded-[1rem_0.55rem_1rem_0.55rem] px-2.5 py-3 text-left transition hover:bg-[#faf6f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35 disabled:cursor-not-allowed disabled:opacity-50 ${model.id === selectedModel.id ? 'bg-[#f8eee9]' : ''}`}
           >
             <AIModelBrandMark provider={model.provider} className="mt-0.5 size-6 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -278,12 +277,12 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
                 <span className={`text-[9px] font-semibold uppercase tracking-[0.1em] ${providerColor[model.provider]}`}>
                   {providerDetailName[model.provider]}
                 </span>
-                <span className="rounded-full border border-slate-200 px-1.5 py-0.5 text-[9px] text-slate-600">{model.badge}</span>
+                <span className="rounded-full border border-[#e8ded5] bg-[#fffdfa] px-2 py-0.5 text-[10px] text-[#756d63]">{model.badge}</span>
               </span>
-              <span className="mt-1 block text-xs font-semibold text-slate-900">{model.name}</span>
-              <span className="mt-1 block text-[11px] leading-4 text-slate-600">{model.description}</span>
+              <span className="mt-1 block text-[13px] font-semibold text-[#302d29]">{model.name}</span>
+              <span className="mt-1 block text-[12px] leading-5 text-[#756d63]">{model.description}</span>
             </span>
-            {model.id === selectedModel.id && <Check size={15} className="mt-1 shrink-0 text-emerald-300" aria-label="Selecionado" />}
+            {model.id === selectedModel.id && <Check size={15} className="mt-1 shrink-0 text-[#b93832]" aria-label="Selecionado" />}
           </button>
         ))}
       </div>
@@ -314,23 +313,23 @@ const LearningLevelSelector = ({ level, onLevelChange }: LearningLevelSelectorPr
     <details ref={detailsRef} className="relative w-full">
       <summary
         aria-label={`Nível do estudo: ${levelLabels[level]}`}
-        className="flex h-11 w-full cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 outline-none transition hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-rose-300 [&::-webkit-details-marker]:hidden"
+        className="flex h-12 w-full cursor-pointer list-none items-center gap-2.5 rounded-full border border-[#e4ddd3] bg-white/75 px-4 outline-none shadow-[0_8px_24px_-22px_rgba(43,34,27,0.45)] transition hover:border-[#bd6b60] focus-visible:ring-2 focus-visible:ring-[#b93832] [&::-webkit-details-marker]:hidden"
       >
-        <span className={`flex size-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 ${levelDetails[level].tone}`}>
-          <SelectedIcon size={14} aria-hidden="true" />
+        <span className={`flex size-7 shrink-0 items-center justify-center rounded-full bg-[#f5eee8] ${levelDetails[level].tone}`}>
+          <SelectedIcon size={15} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 text-left">
-          <span className="block text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">Nível</span>
-          <span className="block truncate text-[11px] font-medium text-slate-800">{levelLabels[level]}</span>
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#746d63]">Nível</span>
+          <span className="block truncate text-[13px] font-medium text-[#302d29]">{levelLabels[level]}</span>
         </span>
-        <ChevronDown size={14} className="shrink-0 text-neutral-500" aria-hidden="true" />
+        <ChevronDown size={15} className="shrink-0 text-[#746d63]" aria-hidden="true" />
       </summary>
       <div
         role="group"
         aria-label="Níveis de estudo disponíveis"
-        className="absolute left-0 top-full z-[80] mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+        className="absolute left-0 top-full z-[80] mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-white bg-[#fffdfa] p-2 shadow-xl shadow-[#302d29]/10"
       >
-        <p className="px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <p className="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#746d63]">
           Escolha o nível
         </p>
         {(Object.keys(levelDetails) as LearningLevel[]).map((option) => {
@@ -345,16 +344,16 @@ const LearningLevelSelector = ({ level, onLevelChange }: LearningLevelSelectorPr
                 onLevelChange(option);
                 if (detailsRef.current) detailsRef.current.open = false;
               }}
-              className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+              className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-[#f7f1eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]"
             >
-              <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 ${meta.tone}`}>
-                <OptionIcon size={14} aria-hidden="true" />
+              <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#f5eee8] ${meta.tone}`}>
+                <OptionIcon size={15} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-slate-900">{levelLabels[option]}</span>
-                <span className="mt-1 block text-[11px] leading-4 text-slate-600">{meta.description}</span>
+                <span className="block text-[13px] font-semibold text-[#302d29]">{levelLabels[option]}</span>
+                <span className="mt-1 block text-[12px] leading-5 text-[#6f6b64]">{meta.description}</span>
               </span>
-              {option === level && <Check size={15} className="mt-1 shrink-0 text-emerald-300" aria-label="Selecionado" />}
+              {option === level && <Check size={15} className="mt-1 shrink-0 text-[#b93832]" aria-label="Selecionado" />}
             </button>
           );
         })}
@@ -531,9 +530,9 @@ function WikipediaImageFigure({
   className?: string;
 }) {
   return (
-    <figure className={'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 ' + className}>
+    <figure className={'min-w-0 overflow-hidden rounded-[1.3rem_0.7rem_1.3rem_0.7rem] border border-[#e8ded5] bg-[#faf6f0] ' + className}>
       <a href={image.filePageUrl} target="_blank" rel="noreferrer" aria-label={'Abrir cr\u00e9ditos da imagem: ' + image.caption}>
-        <div className="relative aspect-[16/10] bg-slate-100">
+        <div className="relative aspect-[16/10] bg-[#f4f0e9]">
           <Image
             src={image.thumbnailUrl}
             alt={image.caption}
@@ -544,16 +543,16 @@ function WikipediaImageFigure({
           />
         </div>
       </a>
-      <figcaption className="p-2">
-        <p className="line-clamp-2 text-[10px] leading-4 text-neutral-300">{image.caption}</p>
-        <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[9px] text-neutral-600">
+      <figcaption className="p-3">
+        <p className="line-clamp-2 text-[12px] leading-5 text-[#51483f]">{image.caption}</p>
+        <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-[#756d63]">
           {image.artist && <span>Autor: {image.artist}</span>}
           {image.licenseUrl ? (
-            <a href={image.licenseUrl} target="_blank" rel="noreferrer" className="hover:text-slate-900">
+            <a href={image.licenseUrl} target="_blank" rel="noreferrer" className="text-[#a33a33] hover:text-[#7f2d27]">
               {image.license || 'Licen\u00e7a'}
             </a>
           ) : image.license ? <span>{image.license}</span> : null}
-          <a href={image.filePageUrl} target="_blank" rel="noreferrer" className="hover:text-slate-900">{'Cr\u00e9ditos'}</a>
+          <a href={image.filePageUrl} target="_blank" rel="noreferrer" className="text-[#a33a33] hover:text-[#7f2d27]">{'Cr\u00e9ditos'}</a>
         </div>
       </figcaption>
     </figure>
@@ -598,7 +597,7 @@ function WikipediaArticleContent({ article }: { article: LearningWikipediaArticl
     <>
       <div className="mt-2">
         {parts.map((part) => part.kind === 'text'
-          ? <LearningRichText key={part.id} className="text-xs leading-5 text-neutral-300">{part.content}</LearningRichText>
+          ? <LearningRichText key={part.id} className="text-[13px] leading-6 text-[#5c544b]">{part.content}</LearningRichText>
           : <WikipediaImageFigure key={part.id} image={part.image} className="mx-auto my-3 w-full max-w-md" />)}
       </div>
     </>
@@ -609,23 +608,106 @@ function WikipediaCuration({ articles }: { articles: LearningWikipediaArticle[] 
   if (articles.length === 0) return null;
 
   return (
-    <section className="mt-4 overflow-hidden rounded-2xl" aria-label="Curadoria">
-      <header className="flex items-center gap-3 px-3 py-3">
-        {/* <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900"><BookOpen size={15} /></span>
+    <section className="mt-5 border-t border-[#e8ded5] pt-4" aria-label="Leituras relacionadas">
+      <header className="mb-3 flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[48%_52%_44%_56%] bg-[#f6e7e2] text-[#a33a33]"><BookOpen size={15} aria-hidden="true" /></span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-900">Curadoria</p>
-        </div> */}
+          <p className="text-[13px] font-semibold text-[#302d29]">Leituras relacionadas</p>
+          <p className="text-[11px] leading-4 text-[#756d63]">Trechos selecionados para aprofundar a explicação.</p>
+        </div>
       </header>
-      <div className="grid gap-3 p-3 sm:p-4">
+      <div className="grid gap-3">
         {articles.map((article) => (
-          <article key={article.url} className="min-w-0 rounded-xl  bg-white p-3">
+          <article key={article.url} className="min-w-0 rounded-[1.35rem_0.7rem_1.35rem_0.7rem] border border-[#ebe2d9] bg-[#fbf7f2] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <a href={article.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 text-[10px] font-medium text-slate-600 transition hover:text-slate-900">
-                Ver artigo <ExternalLink size={11} />
+              <a href={article.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-semibold text-[#a33a33] transition hover:text-[#7f2d27]">
+                Abrir artigo completo <ExternalLink size={11} />
               </a>
             </div>
-            <h3 className="mt-2 text-sm font-semibold text-slate-900">{article.title}</h3>
+            <h3 className="mt-2 font-serif text-[16px] font-medium leading-5 text-[#302d29]">{article.title}</h3>
+            <p className="mt-1 text-[11px] leading-5 text-[#756d63]">{'Trecho selecionado do artigo; acesse o link para ler a \u00edntegra.'}</p>
             <WikipediaArticleContent article={article} />
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PdfBookMockup({ pdfUrl, title }: { pdfUrl: string; title: string }) {
+  const coverUrl = `${pdfUrl}#page=1&toolbar=0&navpanes=0&scrollbar=0`;
+  return (
+    <div className="my-4 flex flex-col items-center">
+      <a
+        href={pdfUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={'Abrir o PDF: ' + title}
+        className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#a33a33] focus-visible:ring-offset-4"
+      >
+        <div
+          className="relative h-[17rem] w-[13rem] transition-transform duration-300 group-hover:-translate-y-1"
+          style={{ transform: 'perspective(900px) rotateY(-12deg)', transformStyle: 'preserve-3d' }}
+        >
+          <div className="absolute inset-y-1 left-0 z-20 w-5 rounded-l-sm bg-[#a33a33] shadow-inner" />
+          <div className="absolute inset-y-0 left-4 right-1 overflow-hidden rounded-r-md border border-[#e1d6ca] bg-[#fffdfa] shadow-xl shadow-[#514438]/15">
+            <iframe
+              src={coverUrl}
+              title={'Capa do PDF: ' + title}
+              loading="lazy"
+              tabIndex={-1}
+              className="pointer-events-none h-full w-full border-0 bg-white"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#29231f]/70" />
+            <span className="absolute right-2 top-2 rounded-sm bg-[#a33a33] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white shadow">PDF</span>
+            <span className="absolute bottom-3 left-3 right-3 line-clamp-3 text-left text-[11px] font-semibold leading-4 text-white drop-shadow-md">{title}</span>
+          </div>
+          <div className="absolute bottom-1 right-0 top-1 w-2 rounded-r-sm bg-gradient-to-r from-[#e7e5e4] to-white shadow-sm" />
+        </div>
+      </a>
+      <p className="mt-2 text-[11px] text-[#756d63]">{'Capa do PDF \u00b7 clique para abrir o documento'}</p>
+    </div>
+  );
+}
+
+function EducationalSourceCuration({ articles }: { articles: LearningSourceArticle[] }) {
+  if (articles.length === 0) return null;
+
+  return (
+    <section className="mt-5 border-t border-[#e8ded5] pt-4" aria-label={'Conte\u00fados de fontes educacionais'}>
+      <header className="mb-3 flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[48%_52%_44%_56%] bg-[#f6e7e2] text-[#a33a33]"><Globe2 size={15} aria-hidden="true" /></span>
+        <div>
+          <h3 className="text-[13px] font-semibold text-[#302d29]">Outras fontes para estudar</h3>
+          <p className="text-[11px] leading-4 text-[#756d63]">Materiais externos citados nesta resposta.</p>
+        </div>
+      </header>
+      <div className="grid gap-3">
+        {articles.map((article) => (
+          <article key={article.url} className="min-w-0 rounded-[1.35rem_0.7rem_1.35rem_0.7rem] border border-[#ebe2d9] bg-[#fbf7f2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#a33a33]">{article.provider}</span>
+              <a href={article.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#a33a33] transition hover:text-[#7f2d27]">
+                Abrir fonte <ExternalLink size={11} />
+              </a>
+            </div>
+            <h3 className="mt-2 font-serif text-[16px] font-medium leading-5 text-[#302d29]">{article.title}</h3>
+            {(article.author || article.license) && (
+              <p className="mt-1 text-[11px] leading-5 text-[#756d63]">
+                {article.author && <>Autor: {article.author}</>}
+                {article.author && article.license && ' \u00b7 '}
+                {article.license && <>{'Licen\u00e7a ou termo de uso: '}{article.license}</>}
+              </p>
+            )}
+            <LearningRichText className="mt-2 text-[13px] leading-6 text-[#5c544b]">{article.excerpt}</LearningRichText>
+            {article.pdfUrl && <PdfBookMockup pdfUrl={article.pdfUrl} title={article.title} />}
+            {article.images.map((image) => (
+              <div key={image.url}>
+                <WikipediaImageFigure image={image} className="mx-auto my-3 w-full max-w-md" />
+                <p className="text-center text-[10px] leading-4 text-[#756d63]">{'Pr\u00e9via do portal. As imagens podem ter condi\u00e7\u00f5es pr\u00f3prias; confira os cr\u00e9ditos na origem.'}</p>
+              </div>
+            ))}
+            <p className="mt-2 text-[10px] leading-4 text-[#756d63]">{'Confira os cr\u00e9ditos e as condi\u00e7\u00f5es de uso deste material na p\u00e1gina original.'}</p>
           </article>
         ))}
       </div>
@@ -636,10 +718,12 @@ function WikipediaCuration({ articles }: { articles: LearningWikipediaArticle[] 
 function MessageBubble({
   message,
   wikipediaArticles,
+  sourceArticles,
   messageRef,
 }: {
   message: LearningMessage;
   wikipediaArticles?: LearningWikipediaArticle[];
+  sourceArticles?: LearningSourceArticle[];
   messageRef?: (element: HTMLElement | null) => void;
 }) {
   const isTeacher = message.role === 'teacher';
@@ -647,56 +731,62 @@ function MessageBubble({
   const modelInfo = isTeacher ? message.modelInfo : undefined;
   const failedModels = modelInfo?.failedAttempts.map((attempt) => attempt.modelName).filter(Boolean) ?? [];
   const assessmentTone = assessment?.result === 'correct'
-    ? 'border-slate-300 bg-slate-100 text-slate-900'
+    ? 'border-[#d9e1d2] bg-[#f1f5ec] text-[#40513b]'
     : assessment?.result === 'incorrect'
-      ? 'border-amber-200 bg-amber-50 text-amber-900'
-      : 'border-slate-300 bg-slate-100 text-slate-900';
+      ? 'border-[#ead7c4] bg-[#fbf3e9] text-[#76583d]'
+      : 'border-[#e9ded1] bg-[#f8f4ed] text-[#5f5548]';
+  const assessmentTextTone = assessment?.result === 'correct'
+    ? 'text-[#40513b]'
+    : assessment?.result === 'incorrect'
+      ? 'text-[#76583d]'
+      : 'text-[#5f5548]';
   return (
-    <article ref={messageRef} className={`flex gap-3 ${isTeacher ? '' : 'flex-row-reverse'}`}>
-      <div className={`mt-0.5 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-xl ${isTeacher ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-900'}`}>
+    <article ref={messageRef} className={`flex min-w-0 items-start gap-3 sm:gap-3.5 ${isTeacher ? '' : 'flex-row-reverse'}`}>
+      <div className={`mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[52%_48%_43%_57%] ${isTeacher ? 'bg-[#b93832] text-white shadow-[0_8px_18px_-12px_rgba(126,41,34,0.8)]' : 'border border-[#eadbd3] bg-[#f6eae4] text-[#8f3c33]'}`}>
         {isTeacher ? <CoruAvatar className="size-8" /> : <MessageCircle size={15} />}
       </div>
-      <div className={`max-w-[min(100%,720px)] rounded-2xl border px-4 py-3 ${isTeacher ? 'border-slate-200 bg-white shadow-sm shadow-slate-900/5' : 'border-slate-300 bg-slate-100/70'}`}>
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-neutral-500">
-          <span className="flex flex-wrap items-center gap-2">
+      <div className={`min-w-0 max-w-[min(100%,760px)] rounded-[1.65rem_0.8rem_1.65rem_0.8rem] border px-4 py-4 sm:px-5 ${isTeacher ? 'border-[#ece3da] bg-[#fffdfa]/95 shadow-[0_14px_34px_-30px_rgba(64,48,36,0.38)]' : 'border-[#eadbd3] bg-[#f7ebe6]'}`}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#756d63]">
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
             <span>{isTeacher ? 'Coru' : 'Você'}</span>
             {modelInfo?.respondedModelName && (
-              <span className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50" title={`Modelo que respondeu: ${modelInfo.respondedModelName}`}>
+              <span className="flex max-w-full items-center gap-1.5 rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[10px] font-medium text-[#62594f]" title={`Modelo que respondeu: ${modelInfo.respondedModelName}`}>
                 {modelInfo.respondedModelName}
               </span>
             )}
           </span>
-          <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+          <time className="shrink-0 text-[10px] font-medium text-[#8a8177]">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
         </div>
         {modelInfo?.didFailover && (
-          <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-4 text-amber-900" role="status">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-700" />
+          <div className="mb-3 flex items-start gap-2 rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#ead7c4] bg-[#fbf3e9] px-3 py-2.5 text-[12px] leading-5 text-[#76583d]" role="status">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0 text-[#9b6d40]" />
             <span>
               {/* Modelo escolhido falhou: <strong>{failedModels.join(', ') || modelInfo.requestedModelName}</strong>. */}
               {' '}Resposta gerada por <strong>{modelInfo.respondedModelName}</strong>.
             </span>
           </div>
         )}
-        <LearningRichText>{message.content}</LearningRichText>
+        <LearningRichText className={isTeacher ? 'text-[14px] leading-7 text-[#484139]' : 'text-[14px] leading-6 text-[#51483f]'}>{message.content}</LearningRichText>
         {isTeacher && wikipediaArticles && <WikipediaCuration articles={wikipediaArticles} />}
+        {isTeacher && sourceArticles && <EducationalSourceCuration articles={sourceArticles} />}
         {assessment && (
-          <div className={`mt-3 rounded-xl border p-3 ${assessmentTone}`}>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold">
+          <div className={`mt-4 rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border p-3.5 ${assessmentTone}`}>
+            <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
               {assessment.result === 'correct' ? <CircleCheck size={14} /> : <Lightbulb size={14} />}
               {assessment.result === 'correct' ? 'Você compreendeu esta questão' : assessment.result === 'partial' ? 'Tem uma parte importante no caminho' : 'Vamos tentar outro caminho'}
             </div>
-            <LearningRichText className="text-xs leading-5">{assessment.feedback}</LearningRichText>
+            <LearningRichText className={`text-[13px] leading-6 ${assessmentTextTone}`}>{assessment.feedback}</LearningRichText>
             {assessment.hint && (
-              <div className="mt-2 text-xs leading-5 text-slate-700">
+              <div className="mt-2 text-[13px] leading-6 text-[#5f5548]">
                 <strong>Pista:</strong>
-                <LearningRichText className="text-xs leading-5">{assessment.hint}</LearningRichText>
+                <LearningRichText className={`text-[13px] leading-6 ${assessmentTextTone}`}>{assessment.hint}</LearningRichText>
               </div>
             )}
             {assessment.understood.length > 0 && (
-              <LearningRichText className="mt-2 text-[11px] text-slate-600">Já entendeu: {assessment.understood.join(' · ')}</LearningRichText>
+              <LearningRichText className={`mt-2 text-[12px] ${assessmentTextTone}`}>Já entendeu: {assessment.understood.join(' · ')}</LearningRichText>
             )}
             {assessment.revisit.length > 0 && (
-              <LearningRichText className="mt-1 text-[11px] text-slate-600">Vale revisar: {assessment.revisit.join(' · ')}</LearningRichText>
+              <LearningRichText className={`mt-1 text-[12px] ${assessmentTextTone}`}>Vale revisar: {assessment.revisit.join(' · ')}</LearningRichText>
             )}
           </div>
         )}
@@ -743,7 +833,7 @@ function LearningResourceCard({
   const hasThumbnail = Boolean(resource.thumbnailUrl && !imageError);
   const content = (
     <>
-      <span className={`relative block aspect-[16/8] overflow-hidden ${isVideo ? 'bg-rose-50' : 'bg-slate-100'}`}>
+      <span className={`relative block aspect-[16/8] overflow-hidden ${isVideo ? 'bg-[#f8e9e4]' : 'bg-[#f4f0e9]'}`}>
         {hasThumbnail ? (
           <Image
             src={resource.thumbnailUrl as string}
@@ -755,23 +845,23 @@ function LearningResourceCard({
             onError={() => setImageError(true)}
           />
         ) : (
-          <span className={`absolute inset-0 flex flex-col items-center justify-center gap-2 ${isVideo ? 'text-rose-700' : 'text-slate-900'}`}>
-            <span className={`flex size-11 items-center justify-center rounded-2xl border ${isVideo ? 'border-rose-200 bg-rose-100' : 'border-slate-300 bg-slate-100'}`}>
+          <span className={`absolute inset-0 flex flex-col items-center justify-center gap-2 ${isVideo ? 'text-[#a33a33]' : 'text-[#6b6259]'}`}>
+            <span className={`flex size-11 items-center justify-center rounded-[48%_52%_44%_56%] border ${isVideo ? 'border-[#ebc9c0] bg-[#f6e4de]' : 'border-[#e4dbd1] bg-[#f8f4ed]'}`}>
               {isVideo ? <Play size={20} fill="currentColor" /> : <Globe2 size={20} />}
             </span>
-            <span className="max-w-[80%] truncate text-[10px] font-medium text-slate-600">{isVideo ? 'Prévia do vídeo' : host}</span>
+            <span className="max-w-[80%] truncate text-[11px] font-medium text-[#6f665d]">{isVideo ? 'Prévia do vídeo' : host}</span>
           </span>
         )}
-        <span className="absolute left-2.5 top-2.5 rounded-full border border-white/70 bg-white/90 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-700 backdrop-blur-sm">{resource.provider}</span>
-        <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-800 backdrop-blur-sm">
+        <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full border border-white/80 bg-[#fffdfa]/95 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#5e554d] backdrop-blur-sm">{resource.provider}</span>
+        <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 rounded-full bg-[#fffdfa]/95 px-2.5 py-1.5 text-[10px] font-semibold text-[#8f352e] shadow-sm backdrop-blur-sm">
           {isVideo ? <Play size={10} fill="currentColor" /> : <ExternalLink size={10} />}
           {isVideo ? 'Assistir' : 'Abrir fonte'}
         </span>
       </span>
-      <span className="block min-w-0 p-3">
-        <span className="block line-clamp-2 text-xs font-semibold leading-4 text-slate-900 group-hover:text-rose-700">{resource.title}</span>
-        <span className="mt-1 block truncate text-[10px] text-slate-500">{resource.author || host}</span>
-        <span className="mt-1.5 block line-clamp-2 text-[11px] leading-4 text-slate-600">{resource.description}</span>
+      <span className="block min-w-0 p-4">
+        <span className="block line-clamp-2 font-serif text-[15px] font-medium leading-5 text-[#302d29] transition-colors group-hover:text-[#a33a33]">{resource.title}</span>
+        <span className="mt-1 block truncate text-[11px] text-[#756d63]">{resource.author || host}</span>
+        <span className="mt-2 block line-clamp-2 text-[12px] leading-5 text-[#5f584f]">{resource.description}</span>
       </span>
     </>
   );
@@ -781,7 +871,7 @@ function LearningResourceCard({
         type="button"
         onClick={() => onPlayVideo?.(resource)}
         aria-pressed={isSelected}
-        className={`group min-w-0 w-full overflow-hidden rounded-2xl border bg-white text-left transition hover:border-rose-300 hover:bg-rose-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isSelected ? 'border-rose-400 ring-1 ring-rose-200' : 'border-slate-200'}`}
+        className={`group min-w-0 w-full overflow-hidden rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border bg-[#fffdfa] text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#d7aaa0] hover:shadow-[0_14px_28px_-24px_rgba(82,53,43,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35 ${isSelected ? 'border-[#b93832] ring-1 ring-[#f0d4cd]' : 'border-[#e8dfd6]'}`}
       >
         {content}
       </button>
@@ -792,7 +882,7 @@ function LearningResourceCard({
       href={resource.url}
       target="_blank"
       rel="noreferrer"
-      className="group min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-rose-300 hover:bg-rose-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+      className="group min-w-0 overflow-hidden rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#e8dfd6] bg-[#fffdfa] transition duration-200 hover:-translate-y-0.5 hover:border-[#d7aaa0] hover:shadow-[0_14px_28px_-24px_rgba(82,53,43,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35"
     >
       {content}
     </a>
@@ -826,7 +916,8 @@ function LessonDetails({
   const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
   if (!lesson) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+      <div className="flex items-start gap-3 rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#eadfd5] bg-[#fffdfa] px-4 py-5 text-[14px] leading-6 text-[#62594f]">
+        <LoaderCircle size={17} className="mt-0.5 shrink-0 animate-spin text-[#b93832]" aria-hidden="true" />
         A aula está sendo preparada. O plano e as atividades aparecerão aqui.
       </div>
     );
@@ -853,59 +944,59 @@ function LessonDetails({
     return left.provider.localeCompare(right.provider, 'pt-BR');
   });
   return (
-    <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+    <div className="space-y-6">
+      <section className="relative overflow-hidden rounded-[2rem_1rem_2rem_1rem] border border-[#e8ded5] bg-[#fffdfa] p-4 shadow-[0_18px_42px_-38px_rgba(64,48,36,0.4)] sm:p-5">
         <div className="relative">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-rose-200 bg-rose-50 shadow-sm shadow-slate-900/5">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[52%_48%_43%_57%] border border-[#efdad3] bg-[#f8e9e4] shadow-sm shadow-[#6b5548]/10">
               <CoruAvatar className="size-11" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-rose-700">Trilha guiada · {lesson.subjectName}</p>
-              <LearningRichText className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{lesson.title}</LearningRichText>
-              <p className="mt-1 truncate text-[11px] text-slate-600">{lesson.topic} · nível {levelLabels[lesson.level].toLowerCase()}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#a33a33]">Trilha guiada · {lesson.subjectName}</p>
+              <LearningRichText className="mt-1 font-serif text-[1.45rem] font-medium leading-tight tracking-tight text-[#302d29]">{lesson.title}</LearningRichText>
+              <p className="mt-1 truncate text-[12px] text-[#756d63]">{lesson.topic} · nível {levelLabels[lesson.level].toLowerCase()}</p>
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+          <div className="mt-5 rounded-[1.35rem_0.7rem_1.35rem_0.7rem] border border-[#eee5dc] bg-[#faf6f0] p-3.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Seu progresso</p>
-                <p className="mt-1 text-xs text-slate-700">{progressDone} de {progressTotal} desafios concluídos</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#756d63]">Seu progresso</p>
+                <p className="mt-1 text-[12px] text-[#51483f]">{progressDone} de {progressTotal} desafios concluídos</p>
               </div>
-              <span className="text-lg font-semibold text-rose-600">{progressPercent}%</span>
+              <span className="text-lg font-semibold text-[#b93832]">{progressPercent}%</span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label={`${progressPercent}% da aula concluída`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
-              <div className="h-full rounded-full bg-rose-600 transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#e9ded4]" role="progressbar" aria-label={`${progressPercent}% da aula concluída`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
+              <div className="h-full rounded-full bg-[#b93832] transition-all duration-500" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-slate-300 bg-slate-100 p-3">
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-900"><Lightbulb size={13} /> Ao final, você vai conseguir</p>
-            <LearningRichText className="mt-1 text-sm leading-6 text-slate-800">{lesson.objective}</LearningRichText>
+          <div className="mt-3 rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border-l-2 border-[#b93832] bg-[#fbf1ee] px-4 py-3">
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8f352e]"><Lightbulb size={14} /> Ao final, você vai conseguir</p>
+            <LearningRichText className="mt-1 text-[14px] leading-6 text-[#4b443c]">{lesson.objective}</LearningRichText>
           </div>
 
           {lesson.prerequisites.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Antes de começar:</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#756d63]">Antes de começar:</span>
               {lesson.prerequisites.map((item) => (
-                <span key={item} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] text-slate-600">{item}</span>
+                <span key={item} className="rounded-full border border-[#e8ded5] bg-[#fffdfa] px-2.5 py-1 text-[11px] text-[#62594f]">{item}</span>
               ))}
             </div>
           )}
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+      <section className="border-t border-[#e8ded5] py-5 sm:py-6">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><BookOpen size={15} className="text-rose-600" /> Conteúdo principal</h3>
-            <p className="mt-1 text-[11px] text-slate-600">Leia no seu ritmo; depois avance pelo roteiro.</p>
+            <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><BookOpen size={16} className="text-[#b93832]" /> Conteúdo principal</h3>
+            <p className="mt-1 text-[12px] text-[#756d63]">Leia no seu ritmo; depois avance pelo roteiro.</p>
           </div>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">Leitura guiada</span>
+          <span className="rounded-full border border-[#e9dfd6] bg-[#f8f3ed] px-2.5 py-1 text-[10px] font-medium text-[#665d54]">Leitura guiada</span>
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
-          <LearningRichText className="text-sm leading-7 text-slate-800">{lesson.explanation}</LearningRichText>
+        <div className="rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#eee5dc]/80 bg-[#fffdfa]/65 p-4 pl-12 sm:p-5 sm:pl-14">
+          <LearningRichText className="text-[14px] leading-7 text-[#484139]">{lesson.explanation}</LearningRichText>
         </div>
       </section>
 
@@ -919,18 +1010,18 @@ function LessonDetails({
       />
 
       {researchResources.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+        <section className="border-t border-[#e8ded5] py-5 sm:py-6">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Globe2 size={15} className="text-slate-900" /> Materiais para continuar</h3>
-              <p className="mt-1 text-[11px] leading-4 text-slate-600">Pesquisados antes da aula e usados como apoio para montar esta explicação.</p>
+              <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><Globe2 size={16} className="text-[#a33a33]" /> Materiais para continuar</h3>
+              <p className="mt-1 text-[12px] leading-5 text-[#756d63]">Pesquisados antes da aula e usados como apoio para montar esta explicação.</p>
             </div>
-            <span className="shrink-0 rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] text-slate-900">{researchResources.length} fontes</span>
+            <span className="shrink-0 rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[11px] font-medium text-[#62594f]">{researchResources.length} fontes</span>
           </div>
 
           {selectedVideoId && selectedVideo && (
-            <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="aspect-video w-full bg-slate-950">
+            <div className="mb-4 overflow-hidden rounded-[1.65rem_0.8rem_1.65rem_0.8rem] border border-[#e8ded5] bg-[#fffdfa] shadow-[0_14px_32px_-26px_rgba(64,48,36,0.4)]">
+              <div className="aspect-video w-full bg-[#302a25]">
                 <iframe
                   key={selectedVideoId}
                   src={`https://www.youtube-nocookie.com/embed/${selectedVideoId}?rel=0&modestbranding=1`}
@@ -940,20 +1031,20 @@ function LessonDetails({
                   allowFullScreen
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-                <p className="min-w-0 truncate text-xs font-medium text-slate-800">{selectedVideo.title}</p>
-                <a href={selectedVideo.url} target="_blank" rel="noreferrer" className="shrink-0 text-[10px] text-slate-900 underline-offset-2 hover:text-slate-900 hover:underline">Abrir no YouTube</a>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <p className="min-w-0 truncate font-serif text-[14px] font-medium text-[#302d29]">{selectedVideo.title}</p>
+                <a href={selectedVideo.url} target="_blank" rel="noreferrer" className="shrink-0 text-[11px] font-semibold text-[#a33a33] underline-offset-2 hover:text-[#7f2d27] hover:underline">Abrir no YouTube</a>
               </div>
             </div>
           )}
 
           {resourceGroups.map((group, index) => (
             <div key={group.provider} className={index > 0 ? 'mt-4' : ''}>
-                <p className={`mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] ${group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? 'text-rose-700' : 'text-slate-900'}`}>{group.provider}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {group.resources.map((resource) => (
+                <p className={`mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] ${group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? 'text-[#a33a33]' : 'text-[#62594f]'}`}>{group.provider}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {group.resources.map((resource, resourceIndex) => (
                   <LearningResourceCard
-                    key={resource.id}
+                    key={`${resource.id}-${resource.url}-${resourceIndex}`}
                     resource={resource}
                     onPlayVideo={group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? (item) => setSelectedVideoUrl(item.url) : undefined}
                     isSelected={selectedVideoUrl === resource.url}
@@ -965,13 +1056,13 @@ function LessonDetails({
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+      <section className="border-t border-[#e8ded5] py-5 sm:py-6">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><CircleCheck size={15} className="text-rose-600" /> Roteiro para estudar</h3>
-            <p className="mt-1 text-[11px] text-slate-600">Pequenos passos para transformar leitura em prática.</p>
+            <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><CircleCheck size={16} className="text-[#b93832]" /> Roteiro para estudar</h3>
+            <p className="mt-1 text-[12px] text-[#756d63]">Pequenos passos para transformar leitura em prática.</p>
           </div>
-          <span className="shrink-0 text-[10px] font-semibold text-rose-700">{doneSteps.size}/{lesson.steps.length}</span>
+              <span className="shrink-0 rounded-full bg-[#f6e7e2] px-2.5 py-1 text-[11px] font-semibold text-[#8f352e]">{doneSteps.size}/{lesson.steps.length}</span>
         </div>
         <div className="space-y-2">
           {lesson.steps.map((step, index) => {
@@ -983,21 +1074,21 @@ function LessonDetails({
                 key={step.id}
                 onClick={() => useLearningStore.getState().markStepComplete(step.id)}
                 aria-pressed={completed}
-                className={`group flex w-full gap-3 rounded-2xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/70 ${completed ? 'border-rose-100 bg-rose-50/60' : isNext ? 'border-slate-300 bg-slate-50 shadow-[0_0_0_1px_rgba(15,23,42,0.05)]' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                className={`group flex w-full gap-3 rounded-[1.4rem_0.7rem_1.4rem_0.7rem] border p-3.5 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/30 ${completed ? 'border-[#efddd7] bg-[#fcf5f2]' : isNext ? 'border-[#d7b7ad] bg-[#fffaf7] shadow-[0_10px_24px_-22px_rgba(126,41,34,0.4)]' : 'border-[#eee5dc] bg-[#fffdfa] hover:border-[#dcc7ba] hover:bg-[#fdf9f4]'}`}
               >
-                <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl text-[10px] font-semibold ${completed ? 'bg-rose-500 text-white' : isNext ? 'bg-slate-100 text-slate-900 ring-1 ring-slate-300' : 'border border-slate-200 text-slate-500'}`}>
+                <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[48%_52%_45%_55%] text-[11px] font-semibold ${completed ? 'bg-[#b93832] text-white' : isNext ? 'bg-[#f6e7e2] text-[#8f352e] ring-1 ring-[#e8d0c8]' : 'border border-[#e8ded5] text-[#756d63]'}`}>
                   {completed ? <Check size={12} /> : <span className="text-[10px]">{index + 1}</span>}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <LearningRichText className="text-xs font-semibold text-slate-900">{step.title}</LearningRichText>
-                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] ${completed ? 'bg-rose-50 text-rose-700' : isNext ? 'bg-slate-100 text-slate-900' : 'bg-slate-100 text-slate-600'}`}>
+                    <LearningRichText className="text-[13px] font-semibold text-[#302d29]">{step.title}</LearningRichText>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${completed ? 'bg-[#f5e7e1] text-[#963c33]' : isNext ? 'bg-[#f2ece4] text-[#5c5147]' : 'bg-[#f4f0ea] text-[#746b61]'}`}>
                       {completed ? 'Concluído' : isNext ? 'Próximo passo' : stepKindLabels[step.kind] ?? step.kind}
                     </span>
                   </div>
-                  <LearningRichText className="mt-1 text-xs leading-5 text-slate-600">{step.content}</LearningRichText>
+                  <LearningRichText className="mt-1 text-[13px] leading-5 text-[#62594f]">{step.content}</LearningRichText>
                 </div>
-                {!completed && <ArrowRight size={14} className="mt-1 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-rose-600" />}
+                {!completed && <ArrowRight size={14} className="mt-1 shrink-0 text-[#9d9083] transition group-hover:translate-x-0.5 group-hover:text-[#b93832]" />}
               </button>
             );
           })}
@@ -1005,36 +1096,36 @@ function LessonDetails({
       </section>
 
       {lesson.actions.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+        <section className="border-t border-[#e8ded5] py-5 sm:py-6">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><FlaskConical size={15} className="text-slate-900" /> Aprender no editor</h3>
-              <p className="mt-1 text-[11px] text-slate-600">Experimente o conceito na cena quando fizer sentido.</p>
+              <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><FlaskConical size={16} className="text-[#a33a33]" /> Aprender no editor</h3>
+              <p className="mt-1 text-[12px] text-[#756d63]">Experimente o conceito na cena quando fizer sentido.</p>
             </div>
-            <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] text-slate-900">3D</span>
+            <span className="rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[11px] font-medium text-[#62594f]">3D</span>
           </div>
           <div className="space-y-2">
             {lesson.actions.map((action) => {
               const applied = appliedActions.has(action.id);
               const prepared = preparedActionId === action.id;
               return (
-                <div key={action.id} className="rounded-2xl border border-slate-200 bg-white p-3.5">
+                <div key={action.id} className="rounded-[1.4rem_0.7rem_1.4rem_0.7rem] border border-[#ebe2d9] bg-[#fffdfa] p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <LearningRichText className="text-xs font-semibold text-slate-900">{action.label}</LearningRichText>
-                    {applied && <CircleCheck size={15} className="shrink-0 text-rose-600" />}
+                    <LearningRichText className="text-[13px] font-semibold text-[#302d29]">{action.label}</LearningRichText>
+                    {applied && <CircleCheck size={15} className="shrink-0 text-[#b93832]" />}
                   </div>
-                  <LearningRichText className="mt-1 text-xs leading-5 text-slate-600">{action.description}</LearningRichText>
-                  {action.type === 'gravity_experiment' && <p className="mt-2 text-[10px] text-slate-500">Prévia: piso estático, esfera e cubo na mesma altura, gravidade do Rapier habilitada.</p>}
-                  {action.type === 'geometry_demo' && <p className="mt-2 text-[10px] text-slate-500">Prévia: quatro sólidos com materiais coloridos e nomes visíveis na árvore da cena.</p>}
+                  <LearningRichText className="mt-1 text-[13px] leading-5 text-[#62594f]">{action.description}</LearningRichText>
+                  {action.type === 'gravity_experiment' && <p className="mt-2 text-[11px] leading-5 text-[#756d63]">Prévia: piso estático, esfera e cubo na mesma altura, gravidade do Rapier habilitada.</p>}
+                  {action.type === 'geometry_demo' && <p className="mt-2 text-[11px] leading-5 text-[#756d63]">Prévia: quatro sólidos com materiais coloridos e nomes visíveis na árvore da cena.</p>}
                   {applied ? (
-                    <div className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-rose-700">Criada na cena</div>
+                    <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-[#8f352e]">Criada na cena</div>
                   ) : prepared ? (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => onApplyAction(action)} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-rose-700">Confirmar e criar</button>
-                      <button type="button" onClick={onCancelAction} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] text-slate-700 hover:bg-slate-50">Cancelar</button>
+                      <button type="button" onClick={() => onApplyAction(action)} className="rounded-full bg-[#b93832] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35">Confirmar e criar</button>
+                      <button type="button" onClick={onCancelAction} className="rounded-full border border-[#e5dcd2] bg-[#fffdfa] px-4 py-2 text-[12px] font-medium text-[#62594f] transition hover:bg-[#f8f3ed]">Cancelar</button>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => onPrepareAction(action.id)} className="mt-3 flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-900 transition hover:border-slate-400 hover:bg-slate-200">Preparar demonstração <ArrowRight size={12} /></button>
+                    <button type="button" onClick={() => onPrepareAction(action.id)} className="mt-3 flex items-center gap-1.5 rounded-full border border-[#e5dcd2] bg-[#f8f3ed] px-4 py-2 text-[12px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#f6eae4] hover:text-[#8f352e]">Preparar demonstração <ArrowRight size={13} /></button>
                   )}
                 </div>
               );
@@ -1044,44 +1135,44 @@ function LessonDetails({
       )}
 
       {lesson.activities.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+        <section className="rounded-[1.7rem_0.8rem_1.7rem_0.8rem] border border-[#ead9c7] bg-[#fbf4e9] p-4 shadow-[0_14px_32px_-28px_rgba(91,65,37,0.28)] sm:p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><ClipboardCheck size={15} className="text-amber-700" /> Atividade prática</h3>
-            <p className="mt-1 text-[11px] text-slate-600">Agora é sua vez de testar a ideia.</p>
+            <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><ClipboardCheck size={16} className="text-[#a06c39]" /> Atividade prática</h3>
+            <p className="mt-1 text-[12px] text-[#756d63]">Agora é sua vez de testar a ideia.</p>
           </div>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800">Mão na massa</span>
+          <span className="rounded-full border border-[#e7d5c1] bg-[#fffaf3] px-2.5 py-1 text-[11px] font-medium text-[#805c39]">Mão na massa</span>
         </div>
           {lesson.activities.map((activity) => (
-            <div key={activity.id} className="mb-3 rounded-2xl border border-amber-100 bg-white p-3 last:mb-0">
-              <LearningRichText className="text-xs font-semibold text-slate-900">{activity.title}</LearningRichText>
-              <LearningRichText className="mt-1 text-xs leading-5 text-slate-600">{activity.instructions}</LearningRichText>
+            <div key={activity.id} className="mb-3 rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border border-[#ebdfcf] bg-[#fffdfa] p-3.5 last:mb-0">
+              <LearningRichText className="text-[13px] font-semibold text-[#302d29]">{activity.title}</LearningRichText>
+              <LearningRichText className="mt-1 text-[13px] leading-5 text-[#62594f]">{activity.instructions}</LearningRichText>
             </div>
           ))}
         </section>
       )}
 
       {lesson.questions.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+        <section className="border-t border-[#e8ded5] py-5 sm:py-6">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Lightbulb size={15} className="text-slate-900" /> Verifique o que aprendeu</h3>
-              <p className="mt-1 text-[11px] text-slate-600">Responda com suas palavras; o Coru ajuda a ajustar o raciocínio.</p>
+              <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><Lightbulb size={16} className="text-[#a33a33]" /> Verifique o que aprendeu</h3>
+              <p className="mt-1 text-[12px] text-[#756d63]">Responda com suas palavras; o Coru ajuda a ajustar o raciocínio.</p>
             </div>
-            <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-1 text-[10px] text-slate-900">Desafio</span>
+            <span className="rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[11px] font-medium text-[#62594f]">Desafio</span>
           </div>
           <div className="space-y-4">
             {lesson.questions.map((question, index) => {
               const completed = doneQuestions.has(question.id);
               const busy = busyQuestionId === question.id;
               return (
-                <div key={question.id} className="rounded-2xl border border-slate-200 bg-white p-3.5">
-                  <div className="flex gap-3 text-xs leading-5 text-slate-800">
-                    <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold ${completed ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                <div key={question.id} className="rounded-[1.4rem_0.7rem_1.4rem_0.7rem] border border-[#ebe2d9] bg-[#fffdfa] p-4">
+                  <div className="flex gap-3 text-[13px] leading-6 text-[#51483f]">
+                    <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[48%_52%_45%_55%] text-[11px] font-semibold ${completed ? 'bg-[#b93832] text-white' : 'bg-[#f6eee7] text-[#8f352e]'}`}>
                       {completed ? <Check size={12} /> : index + 1}
                     </span>
                     <div className="min-w-0">
-                      <LearningRichText className="inline text-xs leading-5 text-slate-800">{question.prompt}</LearningRichText>
+                    <LearningRichText className="inline text-[13px] leading-6 text-[#51483f]">{question.prompt}</LearningRichText>
                     </div>
                   </div>
                   <textarea
@@ -1090,13 +1181,13 @@ function LessonDetails({
                     onChange={(event) => setAnswer(question.id, event.target.value)}
                     placeholder="Escreva seu raciocínio..."
                     rows={3}
-                    className="mt-2 w-full resize-y rounded-xl border border-slate-300 bg-white p-3 text-xs leading-5 text-slate-800 outline-none placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+                    className="mt-3 w-full resize-y rounded-[1.1rem_0.55rem_1.1rem_0.55rem] border border-[#e4d9cf] bg-[#fffdfa] p-3.5 text-[13px] leading-6 text-[#403a34] outline-none placeholder:text-[#968a7e] focus:border-[#bd7566] focus:ring-2 focus:ring-[#b93832]/10"
                   />
                   <button
                     type="button"
                     onClick={() => onAskAssessment(question)}
                     disabled={busy || !answers[question.id]?.trim()}
-                    className="mt-2 flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:opacity-100"
+                    className="mt-3 flex items-center gap-2 rounded-full bg-[#b93832] px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20 disabled:cursor-not-allowed disabled:bg-[#f0e5df] disabled:text-[#81766d] disabled:opacity-100"
                   >
                     {busy ? <LoaderCircle size={13} className="animate-spin" /> : <Check size={13} />}
                     {busy ? 'Analisando resposta' : completed ? 'Responder novamente' : 'Receber feedback'}
@@ -1122,63 +1213,86 @@ function LearningHistoryPanel({
   onResume: () => void;
   onUseTopic: (item: LearningSessionSummary) => void;
 }) {
+  const currentProgressTotal = currentSession?.lesson
+    ? currentSession.lesson.steps.length + currentSession.lesson.questions.length
+    : 0;
+  const currentProgressDone = currentSession
+    ? currentSession.completedStepIds.length + currentSession.completedQuestionIds.length
+    : 0;
+  const currentProgressPercent = currentProgressTotal > 0
+    ? Math.min(100, Math.round((currentProgressDone / currentProgressTotal) * 100))
+    : 0;
+
   return (
-    <>
-     <aside className="max-h-[250px] overflow-y-auto lg:overflow-y-visible h-fit rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm shadow-slate-900/5 lg:sticky lg:top-8">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-slate-900"><FolderOpen size={17} /></span>
+    <section className="pt-1" aria-labelledby="learning-history-title">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-full bg-[#f4e8e2] text-[#a33a33]"><FolderOpen size={17} aria-hidden="true" /></span>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Minhas aulas</h2>
-            <p className="mt-1 text-[11px] leading-4 text-slate-600">Seus estudos salvos neste projeto.</p>
+            <h2 id="learning-history-title" className="font-serif text-[1.3rem] tracking-tight text-[#302d29]">Minhas aulas</h2>
+            <p className="mt-0.5 text-[12px] text-[#6f6b64]">Seus caminhos de aprendizagem.</p>
           </div>
         </div>
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">{history.length + (currentSession ? 1 : 0)}</span>
+        <span className="rounded-full bg-white/75 px-3 py-1.5 text-[12px] tabular-nums text-[#5e584f] shadow-[0_8px_24px_-22px_rgba(43,34,27,0.4)]">
+          {history.length + (currentSession ? 1 : 0)} aulas
+        </span>
       </div>
 
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 max-h-[22rem] space-y-2 overflow-y-auto pr-1">
         {currentSession && (
           <button
             type="button"
             onClick={onResume}
-            className="flex w-full items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-left transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+            className="group relative flex w-full items-start gap-3 overflow-hidden rounded-[1.8rem_0.85rem_1.8rem_0.85rem] border border-white bg-[#fff8f4]/90 px-4 py-4 text-left shadow-[0_16px_36px_-30px_rgba(127,55,44,0.45)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_38px_-28px_rgba(127,55,44,0.48)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832] motion-reduce:transition-none"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-rose-700"><BookOpen size={14} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-semibold text-rose-800">{currentSession.topic}</span>
-              <span className="mt-1 block text-[10px] text-rose-700">{currentSession.lesson ? 'Continuar aula' : 'Preparar aula'}</span>
+            <span aria-hidden="true" className="absolute -right-5 -top-8 size-24 rounded-full bg-[#f4dfd8]/70 transition-transform duration-500 group-hover:scale-110" />
+            <span className="relative mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f1dfd9] text-[#a33a33]"><BookOpen size={17} aria-hidden="true" /></span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold text-[#3a302c]">{currentSession.topic}</span>
+              <span className="mt-1 block truncate text-[12px] text-[#6f625b]">{currentSession.subjectName} · {currentSession.lesson ? 'Continuar estudando' : 'Aula em preparação'}</span>
+              <span className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#5f5951]">
+                <span className="rounded-full bg-white/80 px-2.5 py-1">{levelLabels[currentSession.level]}</span>
+                {currentProgressTotal > 0 && <span>{currentProgressPercent}% concluído</span>}
+              </span>
+              {currentProgressTotal > 0 && (
+                <span className="mt-2.5 block h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-[#eaded7]" role="progressbar" aria-label={`${currentProgressPercent}% da aula concluída`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={currentProgressPercent}>
+                  <span className="block h-full rounded-full bg-[#bd6257] transition-[width] duration-500" style={{ width: `${currentProgressPercent}%` }} />
+                </span>
+              )}
             </span>
-            <ArrowRight size={14} className="shrink-0 text-rose-700" />
+            <span className="relative mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#a33a33] transition group-hover:translate-x-0.5">
+              <ArrowRight size={15} aria-hidden="true" />
+            </span>
           </button>
         )}
 
-        {/* {[...history].reverse().slice(0, 6).map((item) => (
+        {[...history].reverse().slice(0, 5).map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onUseTopic(item)}
-            className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+            className="group flex w-full items-center gap-3 rounded-[1.2rem_0.7rem_1.2rem_0.7rem] px-3 py-3 text-left transition hover:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-900 group-hover:text-rose-700"><BookOpen size={13} /></span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f1eee8] text-[#756d62] transition group-hover:bg-[#f7eae5] group-hover:text-[#a33a33]"><BookOpen size={16} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-medium text-slate-800">{item.topic}</span>
-              <span className="mt-1 block truncate text-[10px] text-slate-500">{item.subjectName} · {item.status === 'completed' ? 'Concluída' : 'Pausada'}</span>
-              <span className="mt-1 block text-[10px] text-slate-900">Clique para usar este tema</span>
+              <span className="block truncate text-[13px] font-medium text-[#38352f]">{item.topic}</span>
+              <span className="mt-1 block truncate text-[12px] text-[#6f6b64]">{item.subjectName} · {item.status === 'completed' ? 'Concluída' : 'Pausada'}</span>
             </span>
-            <ArrowRight size={13} className="shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-rose-600" />
+            <ArrowRight size={15} className="shrink-0 text-[#aaa49b] transition group-hover:translate-x-0.5 group-hover:text-[#a33a33]" aria-hidden="true" />
           </button>
-        ))} */}
+        ))}
 
         {!currentSession && history.length === 0 && (
-          <div className="rounded-xl border border-dashed border-neutral-800 px-3 py-5 text-center">
-            <FolderOpen size={18} className="mx-auto mb-2 text-neutral-500" />
-            <p className="text-xs text-neutral-500">Sua primeira aula aparecerá aqui.</p>
-            <p className="mt-1 text-[10px] text-neutral-500">Escolha um tema ao lado para começar.</p>
+          <div className="flex items-start gap-3 rounded-[1.6rem_0.75rem_1.6rem_0.75rem] bg-white/55 px-4 py-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5eee5] text-[#8c724b]"><Lightbulb size={17} aria-hidden="true" /></span>
+            <div>
+              <p className="text-[13px] font-medium text-[#49453f]">Sua primeira aula começa com uma curiosidade.</p>
+              <p className="mt-1 text-[12px] leading-5 text-[#6f6b64]">Escolha um assunto ou escreva um tema para montar seu percurso.</p>
+            </div>
           </div>
         )}
       </div>
-    </aside>
-    </>
+    </section>
   );
 }
 
@@ -1379,9 +1493,13 @@ export default function LearningWorkspace() {
       const wikipediaArticles = result.research?.wikipediaArticles
         ?? result.lesson.wikipediaArticles
         ?? targetSession.lesson?.wikipediaArticles;
+      const sourceArticles = result.research?.sourceArticles
+        ?? result.lesson.sourceArticles
+        ?? targetSession.lesson?.sourceArticles;
       const lesson = {
         ...result.lesson,
         ...(wikipediaArticles?.length ? { wikipediaArticles } : {}),
+        ...(sourceArticles?.length ? { sourceArticles } : {}),
         actions: result.lesson.actions.length > 0
           ? result.lesson.actions
           : builtInActions(result.lesson.subjectId, targetSession.topic),
@@ -1555,179 +1673,226 @@ export default function LearningWorkspace() {
   const progressPercent = progressTotal > 0
     ? Math.min(100, Math.round((progressDone / progressTotal) * 100))
     : 0;
+  const chooseLearningTopic = () => {
+    const choices = LEARNING_SUBJECTS.flatMap((subject) => subject.topics.map((item) => ({ item, subject })));
+    const alternatives = choices.filter(({ item }) => item !== topic.trim());
+    const availableChoices = alternatives.length > 0 ? alternatives : choices;
+    const choice = availableChoices[Math.floor(Math.random() * availableChoices.length)];
+    if (!choice) return;
+    setSubjectId(choice.subject.id);
+    setTopic(choice.item);
+    setExpandedSubjectId(choice.subject.id);
+    setTopicSearch('');
+    setError('');
+  };
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-col bg-slate-50 text-slate-900"
-      data-tutorial="learning-workspace"
+      className="relative flex h-full min-h-0 flex-col bg-[#fbfaf8] text-[#292723]"
       style={{
         backgroundImage: "url('/background_leaning.png')",
-        backgroundSize: 'cover',
         backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: 'cover',
       }}
+      data-tutorial="learning-workspace"
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur lg:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center overflow-hidden rounded-xl border border-rose-200 bg-rose-50"><CoruAvatar className="size-10" /></div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900">Coru</p>
-            <p className="text-[11px] text-slate-600">Aprender construindo · várias áreas do conhecimento</p>
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#e7e1d9]/80 bg-[#fffdfa]/75 px-4 py-3 backdrop-blur-md lg:px-7">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[58%_42%_52%_48%/47%_55%_45%_53%] bg-[#b93832]"><CoruAvatar className="size-10" /></div>
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold tracking-tight text-[#292723]">Coru</p>
+            <p className="truncate text-[12px] text-[#6f6b64]">Aprender construindo · conhecimento em movimento</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <TeacherModelSelector modelId={project.modelId} onModelChange={setModelId} />
-          {/* {session && (
-            <>
-              <span className="flex max-w-64 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none transition hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-rose-300 [&::-webkit-details-marker]:hidden">{session.subjectName} · {session.topic}</span>
-              <button type="button" onClick={() => setSessionStatus(session.status === 'paused' ? 'active' : 'paused')} className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-                {session.status === 'paused' ? <Play size={12} /> : <Pause size={12} />}
-                {session.status === 'paused' ? 'Retomar' : 'Pausar'}
-              </button>
-              <button type="button" onClick={startNewStudy} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50">Novo estudo</button>
-            </>
-          )} */}
         </div>
       </header>
 
       {showHome || !session ? (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-8 max-w-2xl">
-              {/* <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-900/50 bg-emerald-950/20 px-3 py-1.5 text-[11px] font-medium text-emerald-200"><Lightbulb size={13} /> Aprender fazendo</div> */}
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">O que você quer aprender hoje?</h1>
-              <p className="mt-3 text-sm leading-6 text-slate-700">Comece pelo tema. O Coru organiza uma aula, propõe atividades e, quando ajudar, prepara uma demonstração dentro do editor.</p>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1520px] px-5 pb-10 pt-6 sm:px-7 lg:px-9 lg:pt-8">
+            <div className="mb-8 max-w-[62rem]">
+              <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-[#a33a33]"><span className="size-2 rounded-full bg-[#bd6257]" /> ESPAÇO DE APRENDIZAGEM</p>
+              <h1 className="mt-2 max-w-4xl font-serif text-[2rem] leading-[1.1] tracking-tight text-[#292723] sm:text-[2.65rem]">O que você quer <span className="italic text-[#a33a33]">aprender hoje?</span></h1>
+              <p className="mt-3 max-w-3xl text-[15px] leading-6 text-[#625d55]">
+                Comece por uma curiosidade. O Coru organiza uma aula, propõe atividades e, quando ajuda, prepara uma demonstração dentro do editor.
+              </p>
             </div>
 
-            {project.currentSession && (
-              <button type="button" onClick={handleResumeRequest} className="mb-5 flex w-full items-center justify-between rounded-2xl border border-rose-200 bg-white p-4 text-left shadow-sm shadow-slate-900/5 transition hover:bg-rose-50/50">
-                <span className="flex items-center gap-3"><Clock3 size={18} className="text-rose-600" /><span><span className="block text-xs font-semibold text-rose-700">Retomar estudo</span><span className="mt-1 block text-xs text-slate-600">{project.currentSession.subjectName} · {project.currentSession.topic}</span></span></span>
-                <ArrowRight size={16} className="text-rose-600" />
-              </button>
-            )}
+            <div className="grid items-start gap-9 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.48fr)] xl:gap-16">
+              <div className="min-w-0">
+                <form id="learning-start-form" onSubmit={handleStartLesson} className="relative isolate rounded-[2rem_1rem_2.5rem_1.1rem] border border-white/80 bg-white/60 p-4 shadow-[0_20px_48px_-42px_rgba(62,49,38,0.4)] backdrop-blur-sm sm:p-6">
+                  <span aria-hidden="true" className="pointer-events-none absolute -right-7 -top-8 -z-10 size-32 rounded-[48%_52%_60%_40%/44%_56%_44%_56%] bg-[#f4e4df]/80" />
+                  <div className="relative mb-5 flex items-start gap-3">
+                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f7e9e4] text-[11px] font-semibold text-[#a33a33]">01</span>
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-[#a33a33]">DEFINA O TEMA</p>
+                      <h2 className="font-serif text-[1.45rem] tracking-tight text-[#302d29]">Comece pelo tema</h2>
+                      <p className="mt-1.5 text-[13px] leading-5 text-[#6f6b64]">Uma pergunta, uma ideia ou algo que você queira entender melhor.</p>
+                    </div>
+                  </div>
 
-            <div className="grid items-start gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] ">
-              <LearningHistoryPanel
-                history={project.history}
-                currentSession={project.currentSession}
-                onResume={handleResumeRequest}
-                onUseTopic={(item) => {
-                  const historySubject = LEARNING_SUBJECTS.find((subject) => subject.name === item.subjectName);
-                  setTopic(item.topic);
-                  setSubjectId(historySubject?.id ?? 'general');
-                  setExpandedSubjectId(historySubject?.id ?? null);
-                  setTopicSearch('');
-                }}
-              />
-              <form id="learning-start-form" onSubmit={handleStartLesson} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-6">
-              <label htmlFor="learning-topic" className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-700">Tema de estudo</label>
-              <input
-                id="learning-topic"
-                value={topic}
-                onChange={(event) => setTopic(event.target.value)}
-                maxLength={180}
-                placeholder="Ex.: quero entender como funciona a gravidade"
-                className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-500/70 focus:ring-2 focus:ring-rose-100"
-                required
-              />
-              <div className="mt-4 flex flex-wrap items-end gap-4">
-                <div className="flex w-full flex-col gap-2 sm:grid sm:grid-cols-2">
-                  <LearningLevelSelector level={level} onLevelChange={setLevel} />
-                  <button type="submit" disabled={isSending || !topic.trim()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60">
-                {isSending ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpen size={16} />}
-                {isSending ? (isResearching ? 'Pesquisando fontes...' : 'Preparando sua aula...') : 'Começar a aprender'}
-              </button>
+                  <label htmlFor="learning-topic" className="block pl-1 text-[13px] font-semibold text-[#49453f]">Tema de estudo</label>
+                  <div className="mt-2 flex min-h-14 items-center gap-3 rounded-[1.5rem_0.7rem_1.5rem_0.7rem] border border-[#e2dbd1] bg-[#fffdfa]/90 px-3.5 shadow-[0_10px_28px_-26px_rgba(43,34,27,0.46)] transition focus-within:border-[#bd6b60] focus-within:shadow-[0_0_0_3px_rgba(185,56,50,0.08)]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5e7e1] text-[#a33a33"><BookOpen size={17} aria-hidden="true" /></span>
+                    <input
+                      id="learning-topic"
+                      value={topic}
+                      onChange={(event) => setTopic(event.target.value)}
+                      maxLength={180}
+                      placeholder="Ex.: como funciona a gravidade?"
+                      className="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-[#292723] outline-none placeholder:text-[#827c73]"
+                      required
+                    />
+                  </div>
+                  <p className="mt-2 pl-1 text-[12px] leading-5 text-[#6f6b64]">O assunto escolhido no mapa também aparece aqui e pode ser ajustado.</p>
+
+                  <div className="mt-5 grid gap-2.5 sm:grid-cols-[0.9fr_1.1fr]">
+                    <LearningLevelSelector level={level} onLevelChange={setLevel} />
+                    <button
+                      type="submit"
+                      disabled={isSending}
+                      aria-busy={isSending}
+                      className="flex min-h-12 w-full appearance-none items-center justify-center gap-2 rounded-full border border-transparent bg-[#b93832] px-4 text-[13px] font-semibold text-white shadow-[0_10px_22px_-16px_rgba(126,41,34,0.82)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#a12f2a] hover:shadow-[0_14px_24px_-15px_rgba(126,41,34,0.78)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/25 disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[#a12f2a] disabled:text-white disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-[#a12f2a] motion-reduce:transition-none"
+                      style={{
+                        backgroundColor: isSending ? '#a12f2a' : '#b93832',
+                        color: '#ffffff',
+                        opacity: 1,
+                      }}
+                    >
+                      {isSending ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpen size={16} aria-hidden="true" />}
+                      <span aria-live="polite">{isSending ? (isResearching ? 'Pesquisando fontes…' : 'Preparando sua aula…') : 'Começar a aprender'}</span>
+                    </button>
+                  </div>
+
+                  {selectedSubject && <p className="mt-3 flex items-start gap-2 rounded-xl px-1 py-1 text-[12px] leading-5 text-[#6f6b64]"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#bd7566]" />{selectedSubject.description}</p>}
+                  {error && <p role="alert" className="mt-3 rounded-[1.1rem_0.65rem_1.1rem_0.65rem] border border-red-200/80 bg-red-50/90 px-4 py-3 text-[13px] leading-5 text-red-800">{error}</p>}
+                </form>
+
+                <div className="mt-8">
+                  <LearningHistoryPanel
+                    history={project.history}
+                    currentSession={project.currentSession}
+                    onResume={handleResumeRequest}
+                    onUseTopic={(item) => {
+                      const historySubject = LEARNING_SUBJECTS.find((subject) => subject.name === item.subjectName);
+                      setTopic(item.topic);
+                      setSubjectId(historySubject?.id ?? 'general');
+                      setExpandedSubjectId(historySubject?.id ?? null);
+                      setTopicSearch('');
+                    }}
+                  />
                 </div>
               </div>
-              {selectedSubject && <p className="mt-2 text-[11px] text-slate-500">{selectedSubject.description}</p>}
-              {error && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">{error}</p>}
-          
-              </form>
-            </div>
 
-            <LearningSubjectRadialSelector
-              subjectId={subjectId}
-              expandedSubjectId={expandedSubjectId}
-              topic={topic}
-              topicSearch={topicSearch}
-              matchingTopics={matchingTopics}
-              onChooseForMe={() => {
-                setSubjectId('general');
-                setTopic('');
-                setExpandedSubjectId(null);
-                setTopicSearch('');
-              }}
-              onSubjectSelect={(subject) => {
-                setSubjectId(subject.id);
-                if (subjectId !== subject.id && !subject.topics.includes(topic)) setTopic('');
-                setExpandedSubjectId(subject.id);
-                setTopicSearch('');
-              }}
-              onTopicSelect={(subject, selectedTopic) => {
-                setSubjectId(subject.id);
-                setTopic(selectedTopic);
-                setExpandedSubjectId(subject.id);
-                setTopicSearch('');
-              }}
-              onReturnToSubjects={() => setExpandedSubjectId(null)}
-              onTopicSearchChange={setTopicSearch}
-            />
+              <LearningSubjectRadialSelector
+                subjectId={subjectId}
+                expandedSubjectId={expandedSubjectId}
+                topic={topic}
+                topicSearch={topicSearch}
+                matchingTopics={matchingTopics}
+                onChooseForMe={chooseLearningTopic}
+                onSubjectSelect={(subject) => {
+                  const currentTopic = topic.trim();
+                  const previousSubject = LEARNING_SUBJECTS.find((item) => item.id === subjectId);
+                  const topicBelongsToPreviousSubject = previousSubject
+                    && (previousSubject.name === currentTopic || previousSubject.topics.includes(currentTopic));
+                  setSubjectId(subject.id);
+                  if (!currentTopic) {
+                    setTopic(subject.name);
+                  } else if (subjectId !== subject.id && !subject.topics.includes(currentTopic) && topicBelongsToPreviousSubject) {
+                    setTopic(subject.name);
+                  }
+                  setExpandedSubjectId(subject.id);
+                  setTopicSearch('');
+                }}
+                onTopicSelect={(subject, selectedTopic) => {
+                  setSubjectId(subject.id);
+                  setTopic(selectedTopic);
+                  setExpandedSubjectId(subject.id);
+                  setTopicSearch('');
+                }}
+                onReturnToSubjects={() => setExpandedSubjectId(null)}
+                onTopicSearchChange={setTopicSearch}
+              />
+            </div>
           </div>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <section className="flex min-h-[45%] min-w-0 flex-1 flex-col bg-white shadow-[inset_-1px_0_0_rgba(15,23,42,0.08)] xl:basis-1/2 xl:min-h-0 xl:border-r xl:border-slate-200">
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2.5 lg:px-6">
+          <section className="flex min-h-[45%] min-w-0 flex-1 flex-col bg-[#fffdfa] xl:basis-1/2 xl:min-h-0 xl:border-r xl:border-[#e8ded5]">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#e8ded5] bg-[#fffdfa]/90 px-4 py-3 lg:px-6">
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-900">{session.subjectName} · {session.topic}</p>
-                <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-500">
+                <p className="truncate font-serif text-[17px] font-medium leading-5 text-[#302d29]">{session.subjectName} · {session.topic}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#756d63]">
                   <span>Nível {levelLabels[session.level].toLowerCase()} · {project.messages.length} mensagens</span>
-                  {progressTotal > 0 && <span className="text-rose-700">{progressPercent}% concluído</span>}
+                  {progressTotal > 0 && <span className="text-[#a33a33]">{progressPercent}% concluído</span>}
                 </div>
                 {progressTotal > 0 && (
-                  <div className="mt-2 h-1 max-w-64 overflow-hidden rounded-full bg-slate-200" aria-label={`${progressPercent}% da aula concluída`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
-                    <div className="h-full rounded-full bg-rose-500 transition-all" style={{ width: `${progressPercent}%` }} />
+                  <div className="mt-2 h-1.5 max-w-64 overflow-hidden rounded-full bg-[#e9ded4]" aria-label={`${progressPercent}% da aula concluída`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
+                    <div className="h-full rounded-full bg-[#b93832] transition-all" style={{ width: `${progressPercent}%` }} />
                   </div>
                 )}
               </div>
-              <button type="button" onClick={() => setActiveMode('scene')} className="ml-3 shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[10px] font-medium text-slate-700 hover:border-rose-300 hover:text-rose-700">Abrir cena</button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => setHomeSessionId(session.id)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#e6ddd4] bg-[#fffdfa] px-3 text-[11px] font-medium text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#fbf3ee] hover:text-[#8f352e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35">
+                  <FolderOpen size={14} aria-hidden="true" /> <span className="hidden sm:inline">Minhas aulas</span><span className="sm:hidden">Aulas</span>
+                </button>
+                <button type="button" onClick={() => setActiveMode('scene')} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#e6ddd4] bg-[#fffdfa] px-3 text-[11px] font-medium text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#fbf3ee] hover:text-[#8f352e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35">
+                  <ArrowRight size={14} aria-hidden="true" /> Abrir cena
+                </button>
+              </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
-              <div className="mx-auto flex max-w-4xl flex-col gap-4">
+            <div
+              className="min-h-0 flex-1 overflow-y-auto bg-[#fffdfb] px-4 py-5 lg:px-8"
+              style={{
+                backgroundImage: 'radial-gradient(circle, rgba(137, 111, 94, 0.18) 1px, transparent 1.2px)',
+                backgroundSize: '22px 22px',
+              }}
+            >
+              <div className="mx-auto flex max-w-4xl flex-col gap-5">
                 {project.messages.map((message) => (
                   <MessageBubble
                     key={message.id}
                     message={message}
                     messageRef={message.id === latestMessageId ? (element) => { latestMessageRef.current = element; } : undefined}
                     wikipediaArticles={message.id === firstTeacherMessageId ? session.lesson?.wikipediaArticles : undefined}
+                    sourceArticles={message.id === firstTeacherMessageId ? session.lesson?.sourceArticles : undefined}
                   />
                 ))}
                 {isSending && (
-                  <div className="flex items-center gap-3 text-xs text-slate-600"><span className="flex size-8 items-center justify-center overflow-hidden rounded-xl bg-rose-50 text-rose-700"><CoruAvatar className="size-8" /></span><LoaderCircle size={14} className="animate-spin text-slate-900" /> {isGeneratingModel ? 'Criando seu modelo 3D...' : isResearching ? 'Pesquisando fontes e montando sua aula...' : 'Coru está pensando...'}</div>
+                  <div className="flex items-center gap-3 text-[13px] text-[#62594f]"><span className="flex size-9 items-center justify-center overflow-hidden rounded-[52%_48%_43%_57%] bg-[#b93832] text-white"><CoruAvatar className="size-8" /></span><LoaderCircle size={15} className="animate-spin text-[#a33a33]" /> {isGeneratingModel ? 'Criando seu modelo 3D...' : isResearching ? 'Pesquisando fontes e montando sua aula...' : 'Coru está pensando...'}</div>
                 )}
                 {error && (
-                  <div role="alert" className="ml-11 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  <div role="alert" className="ml-11 rounded-[1.1rem_0.6rem_1.1rem_0.6rem] border border-[#edc9c1] bg-[#fff2ee] px-4 py-3 text-[13px] leading-5 text-[#8f352e]">
                     <span>{error}</span>
                     {session && !session.lesson && <button type="button" onClick={() => void requestLesson({ id: session.subjectId, name: session.subjectName }, session.topic, session.level, false)} className="ml-3 font-semibold underline underline-offset-2">Tentar novamente</button>}
                   </div>
                 )}
-                {project.messages.length === 0 && session.lesson && <p className="ml-11 text-xs text-neutral-500">Sua aula está pronta. Comece pela explicação ou escolha uma etapa no plano ao lado.</p>}
+                {project.messages.length === 0 && session.lesson && <p className="ml-12 max-w-xl text-[13px] leading-6 text-[#756d63]">Sua aula está pronta. Comece pela explicação ou escolha uma etapa no plano ao lado.</p>}
               </div>
             </div>
-            <div className="shrink-0 border-t border-slate-200 bg-white px-3 py-3 lg:px-6">
+            <div className="shrink-0 border-t border-[#e8ded5] bg-[#fffdfa] px-3 py-3.5 lg:px-6">
               <div className="mx-auto max-w-4xl">
                 <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-                  {quickPrompts.map((prompt) => <button key={prompt} type="button" disabled={isSending} onClick={() => void sendPrompt(prompt)} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40">{prompt}</button>)}
+                  {quickPrompts.map((prompt) => <button key={prompt} type="button" disabled={isSending} onClick={() => void sendPrompt(prompt)} className="shrink-0 rounded-full border border-[#e9dfd6] bg-[#fbf7f2] px-3.5 py-2 text-[11px] font-medium text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#f8ece6] hover:text-[#8f352e] disabled:cursor-not-allowed disabled:opacity-50">{prompt}</button>)}
                 </div>
-                <form onSubmit={submitChat} className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white p-2 focus-within:border-rose-400 focus-within:ring-2 focus-within:ring-rose-100">
-                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendPrompt(draft); } }} placeholder="Pergunte, explique seu raciocínio ou conte o que observou..." rows={1} maxLength={1800} className="max-h-32 min-h-10 min-w-0 flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-slate-900 outline-none placeholder:text-slate-400" />
-                  <button type="submit" disabled={isSending || !draft.trim()} aria-label="Enviar mensagem" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"><Send size={15} /></button>
+                <form onSubmit={submitChat} className="flex items-end gap-2 rounded-[1.5rem_0.7rem_1.5rem_0.7rem] border border-[#e5dbd1] bg-[#fffdfa] p-2 shadow-[0_12px_30px_-28px_rgba(64,48,36,0.5)] focus-within:border-[#bd7566] focus-within:ring-4 focus-within:ring-[#b93832]/[0.08]">
+                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendPrompt(draft); } }} placeholder="Pergunte, explique seu raciocínio ou conte o que observou..." rows={1} maxLength={1800} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-3 py-2.5 text-[13px] leading-5 text-[#403a34] outline-none placeholder:text-[#91867a]" />
+                  <button type="submit" disabled={isSending || !draft.trim()} aria-label="Enviar mensagem" className="flex size-10 shrink-0 items-center justify-center rounded-[46%_54%_44%_56%] bg-[#b93832] text-white transition duration-200 hover:scale-[1.04] hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20 disabled:cursor-not-allowed disabled:bg-[#f0e5df] disabled:text-[#81766d] disabled:opacity-100"><Send size={15} /></button>
                 </form>
-                <p className="mt-1.5 text-center text-[9px] text-slate-500">A IA pode cometer erros. Demonstrações e modelos visuais são recursos didáticos.</p>
+                <p className="mt-2 text-center text-[10px] leading-4 text-[#82786e]">A IA pode cometer erros. Demonstrações e modelos visuais são recursos didáticos.</p>
               </div>
             </div>
           </section>
-          <aside className="min-h-0 min-w-0 flex-1 overflow-y-auto border-t border-slate-200 bg-transparent p-3 lg:p-4 xl:basis-1/2 xl:border-l-0 xl:border-t-0">
+          <aside
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto border-t border-[#e8ded5] bg-[#fffaf6] p-3 lg:p-5 xl:basis-1/2 xl:border-l-0 xl:border-t-0"
+            style={{
+              backgroundImage: 'linear-gradient(to right, transparent 35px, rgba(185, 56, 50, 0.12) 35px, rgba(185, 56, 50, 0.12) 36px, transparent 36px), repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(140, 120, 102, 0.12) 32px, transparent 33px)',
+            }}
+          >
             <LessonDetails
               onAskAssessment={(question) => void assessAnswer(question)}
               busyQuestionId={busyQuestionId}
@@ -1740,13 +1905,13 @@ export default function LearningWorkspace() {
               currentSession={session}
             />
             {session.status === 'paused' && (
-              <button type="button" onClick={handleResumeRequest} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-xs font-semibold text-white hover:bg-rose-700"><Play size={14} /> Retomar estudo</button>
+              <button type="button" onClick={handleResumeRequest} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#b93832] px-4 py-3 text-[13px] font-semibold text-white shadow-[0_10px_24px_-16px_rgba(126,41,34,0.72)] transition hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20"><Play size={14} /> Retomar estudo</button>
             )}
             {session.lesson && session.status !== 'completed' && (
-              <button type="button" onClick={() => setSessionStatus('completed')} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-medium text-slate-700 hover:bg-slate-50"><Check size={14} /> Concluir esta aula</button>
+              <button type="button" onClick={() => setSessionStatus('completed')} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-[#e4d9cf] bg-[#fffdfa] px-4 py-3 text-[13px] font-medium text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#fbf3ee] hover:text-[#8f352e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/30"><Check size={14} /> Concluir esta aula</button>
             )}
             {session.status === 'completed' && (
-              <div className="mt-3 rounded-xl border border-slate-300 bg-slate-100 px-3 py-3 text-center text-xs text-slate-900"><CircleCheck size={15} className="mx-auto mb-1" />Aula concluída. Seu progresso foi salvo no projeto.</div>
+              <div className="mt-3 rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border border-[#d9e1d2] bg-[#f1f5ec] px-3 py-3.5 text-center text-[13px] text-[#40513b]"><CircleCheck size={16} className="mx-auto mb-1" />Aula concluída. Seu progresso foi salvo no projeto.</div>
             )}
           </aside>
         </div>

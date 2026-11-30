@@ -363,7 +363,7 @@ function MindMapNodeCard({
   const KindIcon = isRoot ? Network : kind.icon;
   const hasChildren = node.node.children.length > 0;
   const statusBadge = mark === 'mastered'
-    ? <CircleCheck size={12} className="shrink-0 text-slate-900" aria-label="Memorizado" />
+    ? <CircleCheck size={12} className="shrink-0 text-[#59744f]" aria-label="Memorizado" />
     : mark === 'review'
       ? <RotateCcw size={11} className="shrink-0 text-amber-700" aria-label="Marcado para revisar" />
       : null;
@@ -387,14 +387,14 @@ function MindMapNodeCard({
         }}
         title={node.node.summary}
         aria-pressed={selected}
-        className={`group relative flex h-full w-full flex-col justify-center rounded-2xl border px-3 py-2 text-left transition duration-200 hover:z-10 hover:-translate-y-0.5 hover:brightness-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
-          isRoot ? 'rounded-3xl px-4' : ''
-        } ${matched ? 'ring-1 ring-slate-600/70' : ''}`}
+        className={`group relative flex h-full w-full flex-col justify-center rounded-[1.35rem_0.65rem_1.35rem_0.65rem] border px-3 py-2 text-left transition duration-200 hover:z-10 hover:-translate-y-0.5 hover:brightness-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/30 ${
+          isRoot ? 'rounded-[1.8rem_0.9rem_1.8rem_0.9rem] px-4' : ''
+        } ${matched ? 'ring-1 ring-[#a33a33]/45' : ''}`}
         style={{
-          borderColor: selected ? '#e31d2e' : matched ? '#0369a1' : palette.border,
-          backgroundColor: isRoot ? '#fff5f5' : '#ffffff',
+          borderColor: selected ? '#b93832' : matched ? '#a33a33' : palette.border,
+          backgroundColor: isRoot ? '#fff8f4' : '#fffdfa',
           boxShadow: selected
-            ? `0 0 0 2px rgba(227,29,46,0.16), 0 8px 22px rgba(23,37,58,0.12)`
+            ? `0 0 0 2px rgba(185,56,50,0.13), 0 10px 24px rgba(82,53,43,0.12)`
             : isRoot
               ? `0 8px 24px ${palette.glow}`
               : undefined,
@@ -411,13 +411,13 @@ function MindMapNodeCard({
           {statusBadge && <span className="ml-auto">{statusBadge}</span>}
         </span>
         <span
-          className={`mt-1 line-clamp-2 font-semibold leading-tight text-slate-900 ${
+          className={`mt-1 line-clamp-2 font-semibold leading-tight text-[#302d29] ${
             isRoot ? 'text-sm sm:text-[15px]' : node.depth === 1 ? 'text-xs' : 'text-[11px]'
           }`}
         >
           {node.node.label}
         </span>
-        {isRoot && <span className="mt-1 line-clamp-1 text-[10px] leading-4 text-slate-500">Clique para ver detalhes e revisar</span>}
+        {isRoot && <span className="mt-1 line-clamp-1 text-[10px] leading-4 text-[#756d63]">Clique para ver detalhes e revisar</span>}
       </button>
       {hasChildren && (
         <button
@@ -428,7 +428,7 @@ function MindMapNodeCard({
           }}
           aria-label={expanded ? `Recolher ramo de ${node.node.label}` : `Expandir ramo de ${node.node.label}`}
           title={expanded ? 'Recolher ramo' : 'Expandir ramo'}
-          className={`absolute top-1/2 z-20 flex size-5 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm shadow-slate-900/10 transition hover:border-slate-300 hover:text-rose-700 ${
+          className={`absolute top-1/2 z-20 flex size-5 -translate-y-1/2 items-center justify-center rounded-full border border-[#e8ded5] bg-[#fffdfa] text-[#756d63] shadow-sm shadow-[#514438]/10 transition hover:border-[#d7b7ad] hover:text-[#a33a33] ${
             node.side === 'right' ? '-right-2.5' : '-left-2.5'
           }`}
         >
@@ -471,7 +471,7 @@ function MindMapCanvas({
           width: layout.width,
           height: layout.height,
           transform: `scale(${zoom})`,
-          backgroundColor: '#f8fafc',
+          backgroundColor: '#fbf8f3',
         }}
       >
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={layout.width} height={layout.height} aria-hidden="true">
@@ -539,16 +539,16 @@ function MindMapToolbar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className="relative flex min-w-44 flex-1 items-center sm:max-w-64">
-        <Search size={12} className="pointer-events-none absolute left-2.5 text-slate-500" />
+        <Search size={13} className="pointer-events-none absolute left-3 text-[#81776c]" />
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Buscar conceito, exemplo..."
           aria-label="Buscar conceito no mapa mental"
-          className="h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-16 text-[10px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+          className="h-9 w-full rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e5dbd1] bg-[#fffdfa] pl-9 pr-16 text-[12px] text-[#403a34] outline-none placeholder:text-[#968a7e] focus:border-[#bd7566] focus:ring-2 focus:ring-[#b93832]/10"
         />
         {queryActive ? (
-          <span className="pointer-events-none absolute right-8 text-[9px] font-semibold text-rose-700">
+          <span className="pointer-events-none absolute right-8 text-[10px] font-semibold text-[#a33a33]">
             {resultCount}
           </span>
         ) : null}
@@ -557,30 +557,30 @@ function MindMapToolbar({
             type="button"
             onClick={() => onQueryChange('')}
             aria-label="Limpar busca"
-            className="absolute right-1.5 flex size-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            className="absolute right-1.5 flex size-7 items-center justify-center rounded-full text-[#81776c] transition hover:bg-[#f6eee7] hover:text-[#a33a33]"
           >
             <X size={11} />
           </button>
         ) : null}
       </label>
-      <div className="flex items-center rounded-lg border border-slate-300 bg-white">
-        <button type="button" onClick={() => onZoomChange(Math.max(0.45, Number((zoom - 0.1).toFixed(2))))} aria-label="Reduzir zoom" className="flex size-8 items-center justify-center text-slate-600 transition hover:text-rose-700">
+      <div className="flex items-center rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e5dbd1] bg-[#fffdfa]">
+        <button type="button" onClick={() => onZoomChange(Math.max(0.45, Number((zoom - 0.1).toFixed(2))))} aria-label="Reduzir zoom" className="flex size-9 items-center justify-center text-[#6f665d] transition hover:text-[#a33a33]">
           <Minus size={12} />
         </button>
-        <button type="button" onClick={() => onZoomChange(1)} title="Voltar ao zoom 100%" className="min-w-10 text-center text-[10px] font-semibold text-slate-600 transition hover:text-slate-900">
+        <button type="button" onClick={() => onZoomChange(1)} title="Voltar ao zoom 100%" className="min-w-11 text-center text-[11px] font-semibold text-[#62594f] transition hover:text-[#302d29]">
           {Math.round(zoom * 100)}%
         </button>
-        <button type="button" onClick={() => onZoomChange(Math.min(1.6, Number((zoom + 0.1).toFixed(2))))} aria-label="Aumentar zoom" className="flex size-8 items-center justify-center text-slate-600 transition hover:text-rose-700">
+        <button type="button" onClick={() => onZoomChange(Math.min(1.6, Number((zoom + 0.1).toFixed(2))))} aria-label="Aumentar zoom" className="flex size-9 items-center justify-center text-[#6f665d] transition hover:text-[#a33a33]">
           <Plus size={12} />
         </button>
       </div>
-      <button type="button" onClick={onFit} title="Ajustar mapa à tela" aria-label="Ajustar mapa à tela" className="flex size-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:border-rose-200 hover:text-rose-700">
+      <button type="button" onClick={onFit} title="Ajustar mapa à tela" aria-label="Ajustar mapa à tela" className="flex size-9 items-center justify-center rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e5dbd1] bg-[#fffdfa] text-[#6f665d] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
         <Focus size={12} />
       </button>
-      <button type="button" onClick={onExpand} title="Expandir todos os ramos" aria-label="Expandir todos os ramos" className="flex size-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:border-rose-200 hover:text-rose-700">
+      <button type="button" onClick={onExpand} title="Expandir todos os ramos" aria-label="Expandir todos os ramos" className="flex size-9 items-center justify-center rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e5dbd1] bg-[#fffdfa] text-[#6f665d] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
         <Expand size={12} />
       </button>
-      <button type="button" onClick={onCollapse} title="Recolher todos os ramos" aria-label="Recolher todos os ramos" className="flex size-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:border-rose-200 hover:text-rose-700">
+      <button type="button" onClick={onCollapse} title="Recolher todos os ramos" aria-label="Recolher todos os ramos" className="flex size-9 items-center justify-center rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e5dbd1] bg-[#fffdfa] text-[#6f665d] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
         <Shrink size={12} />
       </button>
       {trailing}
@@ -619,14 +619,14 @@ function MindMapInspector({
   };
 
   return (
-    <div className={`mindmap-review-in rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 ${compact ? 'p-3' : 'p-4'}`}>
+    <div className={`mindmap-review-in rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#e8ded5] bg-[#fffdfa] shadow-[0_14px_34px_-28px_rgba(64,48,36,0.38)] ${compact ? 'p-3.5' : 'p-4'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1 text-[9px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-1 text-[10px] text-[#82786e]">
             {path.map((item, index) => (
               <span key={item.id} className="contents">
                 {index > 0 && <span aria-hidden="true">›</span>}
-                <span className={index === path.length - 1 ? 'text-slate-700' : 'truncate'}>{item.label}</span>
+                <span className={index === path.length - 1 ? 'text-[#51483f]' : 'truncate'}>{item.label}</span>
               </span>
             ))}
           </div>
@@ -637,20 +637,20 @@ function MindMapInspector({
             </span>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar detalhes do conceito" className="flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+        <button type="button" onClick={onClose} aria-label="Fechar detalhes do conceito" className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#81776c] transition hover:bg-[#f6eee7] hover:text-[#a33a33]">
           <X size={13} />
         </button>
       </div>
 
-      <h4 className="mt-2 text-sm font-semibold leading-5 text-slate-900">{entry.node.label}</h4>
-      <LearningRichText className="mt-1 text-[11px] leading-5 text-slate-700">{entry.node.summary}</LearningRichText>
+      <h4 className="mt-2 font-serif text-[17px] font-semibold leading-5 text-[#302d29]">{entry.node.label}</h4>
+      <LearningRichText className="mt-1 text-[13px] leading-6 text-[#5c544b]">{entry.node.summary}</LearningRichText>
 
       <div className="mt-3">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label htmlFor={`mindmap-note-${entry.node.id}`} className="text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+          <label htmlFor={`mindmap-note-${entry.node.id}`} className="text-[11px] font-semibold text-[#62594f]">
             Sua mnemônica
           </label>
-          <span className="text-[9px] text-slate-500">{draft.length}/360</span>
+          <span className="text-[10px] text-[#82786e]">{draft.length}/360</span>
         </div>
         <textarea
           id={`mindmap-note-${entry.node.id}`}
@@ -667,9 +667,9 @@ function MindMapInspector({
           rows={compact ? 2 : 3}
           maxLength={360}
           placeholder="Crie um gancho: uma frase, uma sigla, uma comparação..."
-          className="w-full resize-y rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-[11px] leading-5 text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+          className="w-full resize-y rounded-[1rem_0.55rem_1rem_0.55rem] border border-[#e4d9cf] bg-[#fbf7f2] p-3 text-[12px] leading-5 text-[#403a34] outline-none placeholder:text-[#968a7e] focus:border-[#bd7566] focus:ring-2 focus:ring-[#b93832]/10"
         />
-        <p className="mt-1 text-[9px] text-slate-500">Salva automaticamente ao sair do campo.</p>
+        <p className="mt-1 text-[10px] text-[#82786e]">Salva automaticamente ao sair do campo.</p>
       </div>
 
       <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -677,10 +677,10 @@ function MindMapInspector({
           type="button"
           onClick={() => onMark(entry.node.id, mark === 'mastered' ? null : 'mastered')}
           aria-pressed={mark === 'mastered'}
-          className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-semibold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition ${
             mark === 'mastered'
-              ? 'border-slate-400 bg-slate-100 text-slate-900'
-              : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900'
+              ? 'border-[#cbd9c3] bg-[#f1f5ec] text-[#40513b]'
+              : 'border-[#e5dbd1] bg-[#fffdfa] text-[#62594f] hover:border-[#cbd9c3] hover:text-[#40513b]'
           }`}
         >
           <Check size={11} />
@@ -690,10 +690,10 @@ function MindMapInspector({
           type="button"
           onClick={() => onMark(entry.node.id, mark === 'review' ? null : 'review')}
           aria-pressed={mark === 'review'}
-          className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-semibold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition ${
             mark === 'review'
-              ? 'border-amber-300 bg-amber-50 text-amber-800'
-              : 'border-slate-300 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-800'
+              ? 'border-[#ead7c4] bg-[#fbf3e9] text-[#805c39]'
+              : 'border-[#e5dbd1] bg-[#fffdfa] text-[#62594f] hover:border-[#ead7c4] hover:text-[#805c39]'
           }`}
         >
           <RotateCcw size={11} />
@@ -784,56 +784,56 @@ function MindMapReview({
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Revisão do mapa mental" className="fixed inset-0 z-[240] flex flex-col bg-slate-50 text-slate-900">
-      <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+    <div role="dialog" aria-modal="true" aria-label="Revisão do mapa mental" className="fixed inset-0 z-[240] flex flex-col bg-[#f7f3ed] text-[#302d29]">
+      <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#e8ded5] bg-[#fffdfa]/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[50%_50%_44%_56%] border border-[#efdad3] bg-[#f8e9e4] text-[#a33a33]">
             <Brain size={17} />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900">Revisão ativa</p>
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+            <p className="font-serif text-[17px] font-semibold text-[#302d29]">Revisão ativa</p>
+            <p className="text-[11px] text-[#82786e]">
               {finished ? 'Revisão concluída' : `${index + 1} de ${queue.length} conceitos`}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-2 sm:flex">
-            <span className="text-[10px] font-semibold text-slate-900">{masteredInQueue}</span>
-            <span className="text-[9px] text-slate-500">lembrados</span>
-            <span className="h-3 w-px bg-slate-200" />
-            <span className="text-[10px] font-semibold text-amber-700">{reviewInQueue}</span>
-            <span className="text-[9px] text-slate-500">a revisar</span>
+            <span className="text-[11px] font-semibold text-[#40513b]">{masteredInQueue}</span>
+            <span className="text-[10px] text-[#82786e]">lembrados</span>
+            <span className="h-3 w-px bg-[#e8ded5]" />
+            <span className="text-[11px] font-semibold text-[#805c39]">{reviewInQueue}</span>
+            <span className="text-[10px] text-[#82786e]">a revisar</span>
           </div>
-          <button type="button" onClick={onClose} className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-rose-200 hover:text-rose-700">
+          <button type="button" onClick={onClose} className="flex items-center gap-1.5 rounded-full border border-[#e5dbd1] bg-[#fffdfa] px-4 py-2 text-[12px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
             <X size={13} /> Sair
           </button>
         </div>
       </header>
 
-      <div className="relative h-1 shrink-0 bg-slate-200">
-        <div className="h-full rounded-r-full bg-rose-600 transition-all duration-300" style={{ width: `${progress}%` }} />
+      <div className="relative h-1.5 shrink-0 bg-[#e9ded5]">
+        <div className="h-full rounded-r-full bg-[#b93832] transition-all duration-300" style={{ width: `${progress}%` }} />
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
         <div className="mx-auto max-w-3xl">
           {finished || !current ? (
-            <div className="mindmap-review-in rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-xl shadow-slate-900/10 sm:p-10">
-              <span className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-slate-300 bg-slate-100 text-slate-900">
+            <div className="mindmap-review-in rounded-[2.2rem_1rem_2.2rem_1rem] border border-[#e8ded5] bg-[#fffdfa] p-7 text-center shadow-[0_24px_60px_-42px_rgba(64,48,36,0.42)] sm:p-10">
+              <span className="mx-auto flex size-16 items-center justify-center rounded-[50%_50%_44%_56%] border border-[#efdad3] bg-[#f8e9e4] text-[#a33a33]">
                 <CircleCheck size={30} />
               </span>
-              <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">Revisão concluída</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Você lembrou <strong className="text-slate-900">{masteredInQueue}</strong> de {queue.length} conceitos desta rodada.
+              <h2 className="mt-5 font-serif text-3xl font-medium tracking-tight text-[#302d29]">Revisão concluída</h2>
+              <p className="mt-2 text-[14px] leading-6 text-[#62594f]">
+                Você lembrou <strong className="text-[#302d29]">{masteredInQueue}</strong> de {queue.length} conceitos desta rodada.
               </p>
               <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-2">
-                <div className="rounded-2xl border border-slate-300 bg-slate-100 p-3">
-                  <p className="text-2xl font-semibold text-slate-900">{masteredInMap}</p>
-                  <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-slate-900">memorizados no mapa</p>
+                <div className="rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border border-[#d9e1d2] bg-[#f1f5ec] p-3">
+                  <p className="text-2xl font-semibold text-[#40513b]">{masteredInMap}</p>
+                  <p className="mt-1 text-[11px] text-[#59744f]">memorizados no mapa</p>
                 </div>
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-2xl font-semibold text-amber-800">{reviewInQueue}</p>
-                  <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-amber-800">pedem nova revisão</p>
+                <div className="rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border border-[#ead7c4] bg-[#fbf3e9] p-3">
+                  <p className="text-2xl font-semibold text-[#805c39]">{reviewInQueue}</p>
+                  <p className="mt-1 text-[11px] text-[#805c39]">pedem nova revisão</p>
                 </div>
               </div>
               <div className="mx-auto mt-6 flex max-w-md flex-col gap-2 sm:flex-row">
@@ -841,7 +841,7 @@ function MindMapReview({
                   <button
                     type="button"
                     onClick={() => restart(queue.filter((entry) => marks[entry.node.id] === 'review'))}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#ead7c4] bg-[#fbf3e9] px-4 py-3 text-[12px] font-semibold text-[#805c39] transition hover:bg-[#f7ebdd]"
                   >
                     <RotateCcw size={14} /> Revisar os {reviewInQueue} pendentes
                   </button>
@@ -849,42 +849,42 @@ function MindMapReview({
                 <button
                   type="button"
                   onClick={() => restart(entries)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#e5dbd1] bg-[#fffdfa] px-4 py-3 text-[12px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#fbf3ee]"
                 >
                   Revisar tudo
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-xs font-semibold text-white transition hover:bg-rose-700"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#b93832] px-4 py-3 text-[12px] font-semibold text-white transition hover:bg-[#9e302b]"
                 >
                   Voltar ao mapa
                 </button>
               </div>
             </div>
           ) : (
-            <div key={current.node.id} className="mindmap-review-in rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-8">
+            <div key={current.node.id} className="mindmap-review-in rounded-[2.2rem_1rem_2.2rem_1rem] border border-[#e8ded5] bg-[#fffdfa] p-5 shadow-[0_24px_60px_-42px_rgba(64,48,36,0.42)] sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-rose-800">
+                <span className="flex items-center gap-1.5 rounded-full border border-[#ecd7d0] bg-[#f8eee9] px-2.5 py-1 text-[10px] font-semibold text-[#8f4339]">
                   <ReviewKindIcon size={10} /> {kind.label}
                 </span>
-                <span className="truncate text-[10px] text-slate-500">
+                <span className="truncate text-[11px] text-[#82786e]">
                   {current.depth === 0 ? 'Tema central' : `Ramo · ${current.branchLabel}`}
                 </span>
               </div>
-              <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Conceito para lembrar</p>
-              <h2 className="mt-1 text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">{current.node.label}</h2>
+              <p className="mt-5 text-[11px] font-semibold text-[#82786e]">Conceito para lembrar</p>
+              <h2 className="mt-1 font-serif text-3xl font-medium leading-tight tracking-tight text-[#302d29] sm:text-4xl">{current.node.label}</h2>
 
               {!revealed ? (
-                <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
-                  <Brain size={26} className="mx-auto text-slate-900" />
-                  <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-700">
+                <div className="mt-6 rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#e8ded5] bg-[#faf6f0] p-6 text-center">
+                  <Brain size={26} className="mx-auto text-[#a33a33]" />
+                  <p className="mx-auto mt-3 max-w-md text-[14px] leading-6 text-[#62594f]">
                     Tente explicar este conceito com suas palavras antes de ver a resposta. Recuperar de memória é o que fixa o aprendizado.
                   </p>
                   <button
                     type="button"
                     onClick={() => setRevealed(true)}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#b93832] px-5 py-3 text-[13px] font-semibold text-white transition hover:bg-[#9e302b]"
                   >
                     <Eye size={15} /> Mostrar resposta
                     <kbd className="ml-1 rounded border border-white/30 bg-white/15 px-1.5 py-0.5 text-[9px] font-medium">Espaço</kbd>
@@ -892,15 +892,15 @@ function MindMapReview({
                 </div>
               ) : (
                 <>
-                  <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-900">Resposta</p>
-                    <LearningRichText className="mt-2 text-sm leading-6 text-slate-800">{current.node.summary}</LearningRichText>
+                  <div className="mt-6 rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#e8ded5] bg-[#faf6f0] p-4 sm:p-5">
+                    <p className="text-[11px] font-semibold text-[#a33a33]">Resposta</p>
+                    <LearningRichText className="mt-2 text-[14px] leading-7 text-[#484139]">{current.node.summary}</LearningRichText>
                     {notes[current.node.id] && (
-                      <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3">
-                        <p className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-rose-700">
+                      <div className="mt-4 rounded-[1.15rem_0.6rem_1.15rem_0.6rem] border border-[#ecd7d0] bg-[#f8eee9] p-3">
+                        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8f4339]">
                           <Lightbulb size={10} /> Sua mnemônica
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-slate-800">{notes[current.node.id]}</p>
+                        <p className="mt-1 text-[13px] leading-5 text-[#51483f]">{notes[current.node.id]}</p>
                       </div>
                     )}
                   </div>
@@ -908,7 +908,7 @@ function MindMapReview({
                     <button
                       type="button"
                       onClick={() => rate('review')}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+                      className="flex items-center justify-center gap-2 rounded-full border border-[#ead7c4] bg-[#fbf3e9] px-4 py-3 text-[13px] font-semibold text-[#805c39] transition hover:bg-[#f7ebdd]"
                     >
                       <RotateCcw size={14} /> Preciso revisar
                       <kbd className="ml-1 rounded border border-amber-300 bg-white/70 px-1.5 py-0.5 text-[9px]">1</kbd>
@@ -916,7 +916,7 @@ function MindMapReview({
                     <button
                       type="button"
                       onClick={() => rate('mastered')}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-xs font-semibold text-white transition hover:bg-rose-700"
+                      className="flex items-center justify-center gap-2 rounded-full bg-[#b93832] px-4 py-3 text-[13px] font-semibold text-white transition hover:bg-[#9e302b]"
                     >
                       <Check size={14} /> Lembrei
                       <kbd className="ml-1 rounded border border-white/30 bg-white/15 px-1.5 py-0.5 text-[9px]">2</kbd>
@@ -928,7 +928,7 @@ function MindMapReview({
                       setRevealed(false);
                       setIndex((currentIndex) => currentIndex + 1);
                     }}
-                    className="mx-auto mt-3 block text-[10px] font-medium text-slate-500 transition hover:text-slate-800"
+                    className="mx-auto mt-3 block text-[11px] font-medium text-[#82786e] transition hover:text-[#51483f]"
                   >
                     Pular sem avaliar
                   </button>
@@ -939,11 +939,11 @@ function MindMapReview({
         </div>
       </div>
 
-      <footer className="relative hidden shrink-0 items-center justify-center gap-4 border-t border-slate-200 px-4 py-2.5 text-[9px] text-slate-500 sm:flex">
-        <span><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5">Espaço</kbd> revela a resposta</span>
-        <span><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5">1</kbd> revisar</span>
-        <span><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5">2</kbd> lembrei</span>
-        <span><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5">Esc</kbd> sair</span>
+      <footer className="relative hidden shrink-0 items-center justify-center gap-4 border-t border-[#e8ded5] px-4 py-3 text-[10px] text-[#82786e] sm:flex">
+        <span><kbd className="rounded-md border border-[#e5dbd1] bg-[#fffdfa] px-1.5 py-0.5">Espaço</kbd> revela a resposta</span>
+        <span><kbd className="rounded-md border border-[#e5dbd1] bg-[#fffdfa] px-1.5 py-0.5">1</kbd> revisar</span>
+        <span><kbd className="rounded-md border border-[#e5dbd1] bg-[#fffdfa] px-1.5 py-0.5">2</kbd> lembrei</span>
+        <span><kbd className="rounded-md border border-[#e5dbd1] bg-[#fffdfa] px-1.5 py-0.5">Esc</kbd> sair</span>
       </footer>
     </div>
   );
@@ -1087,7 +1087,7 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
   );
 
   const mapBody = (fullScreen: boolean) => (
-    <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white ${fullScreen ? 'flex min-h-0 flex-1' : ''}`}>
+    <div className={`overflow-hidden rounded-[1.6rem_0.8rem_1.6rem_0.8rem] border border-[#e8ded5] bg-[#fbf8f3] ${fullScreen ? 'flex min-h-0 flex-1' : ''}`}>
       {layout ? (
         <MindMapViewport
           viewportRef={fullScreen ? fullScreenViewportRef : inlineViewportRef}
@@ -1106,16 +1106,16 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
         </MindMapViewport>
       ) : (
         <div className={`flex flex-col items-center justify-center gap-3 px-6 text-center ${fullScreen ? 'min-h-0 flex-1' : 'h-[420px] sm:h-[470px]'}`}>
-          <span className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-500">
+          <span className="flex size-11 items-center justify-center rounded-[48%_52%_44%_56%] border border-[#e7ddd3] bg-[#f8f3ed] text-[#8f8173]">
             <Search size={19} />
           </span>
           <div>
-            <p className="text-sm font-semibold text-slate-900">Nenhum conceito encontrado</p>
-            <p className="mt-1 max-w-sm text-[11px] leading-5 text-slate-600">
+            <p className="font-serif text-lg font-semibold text-[#302d29]">Nenhum conceito encontrado</p>
+            <p className="mt-1 max-w-sm text-[12px] leading-5 text-[#756d63]">
               Tente outro termo ou limpe a busca para voltar ao mapa completo.
             </p>
           </div>
-          <button type="button" onClick={() => setQuery('')} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[10px] font-semibold text-slate-700 transition hover:border-rose-200 hover:text-rose-700">
+          <button type="button" onClick={() => setQuery('')} className="rounded-full border border-[#e5dbd1] bg-[#fffdfa] px-4 py-2 text-[11px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
             Limpar busca
           </button>
         </div>
@@ -1125,64 +1125,64 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-5">
+      <section className="relative overflow-hidden rounded-[2rem_1rem_2rem_1rem] border border-[#e8ded5] bg-[#fffdfa] p-4 shadow-[0_18px_42px_-38px_rgba(64,48,36,0.36)] sm:p-5">
         <div className="relative">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 shadow-sm shadow-slate-900/5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[50%_50%_44%_56%] border border-[#efdad3] bg-[#f8e9e4] text-[#a33a33] shadow-sm shadow-[#6b5548]/10">
                 <Network size={18} />
               </span>
               <div className="min-w-0">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]">
                   Mapa mental da aula
-                  <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-medium text-rose-800">
+                  <span className="rounded-full border border-[#ecd7d0] bg-[#f8eee9] px-2.5 py-1 font-sans text-[10px] font-medium text-[#8f4339]">
                     memória ativa
                   </span>
                 </h3>
-                <p className="mt-1 max-w-xl text-[11px] leading-4 text-slate-600">
+                <p className="mt-1 max-w-xl text-[12px] leading-5 text-[#756d63]">
                   Explore os ramos, crie ganchos de memória e teste o que lembra. O mapa agora é uma ferramenta de revisão, não só de leitura.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5" title={`${masteredCount} de ${reviewable.length} conceitos memorizados`}>
+              <div className="flex items-center gap-2 rounded-full border border-[#e8ded5] bg-[#fffdfa] px-3 py-1.5" title={`${masteredCount} de ${reviewable.length} conceitos memorizados`}>
                 <span
                   className="relative flex size-8 items-center justify-center rounded-full"
                   aria-hidden="true"
                 >
                   <svg className="absolute inset-0 size-full" viewBox="0 0 36 36" aria-hidden="true">
-                    <circle cx="18" cy="18" r="15" fill="none" stroke="#e2e8f0" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="#e9dfd6" strokeWidth="3" />
                     <circle
                       cx="18"
                       cy="18"
                       r="15"
                       fill="none"
-                      stroke="#0369a1"
+                      stroke="#b93832"
                       strokeWidth="3"
                       strokeDasharray={`${(masteryPercent / 100) * 94.25} 94.25`}
                       strokeLinecap="round"
                       transform="rotate(-90 18 18)"
                     />
                   </svg>
-                  <span className="relative flex size-6 items-center justify-center rounded-full bg-white text-[8px] font-semibold text-slate-900">
+                  <span className="relative flex size-6 items-center justify-center rounded-full bg-[#fffdfa] text-[9px] font-semibold text-[#302d29]">
                     {masteryPercent}%
                   </span>
                 </span>
-                <span className="text-[10px] leading-4 text-slate-600">
-                  <strong className="text-slate-900">{masteredCount}</strong>/{reviewable.length}
-                  <span className="block text-[9px] text-slate-500">memorizados</span>
+                <span className="text-[11px] leading-4 text-[#756d63]">
+                  <strong className="text-[#302d29]">{masteredCount}</strong>/{reviewable.length}
+                  <span className="block text-[10px] text-[#82786e]">memorizados</span>
                 </span>
               </div>
               {reviewCount > 0 && (
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-medium text-amber-900">
+                <span className="rounded-full border border-[#ead7c4] bg-[#fbf3e9] px-2.5 py-1 text-[10px] font-medium text-[#805c39]">
                   {reviewCount} para revisar
                 </span>
               )}
               <button
                 type="button"
                 onClick={openReview}
-                className="flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-rose-700"
+                className="flex items-center gap-1.5 rounded-full bg-[#b93832] px-4 py-2.5 text-[11px] font-semibold text-white shadow-[0_10px_24px_-18px_rgba(126,41,34,0.7)] transition hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20"
               >
                 <Brain size={13} />
                 Revisar
@@ -1194,7 +1194,7 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
                 type="button"
                 onClick={openFullScreen}
                 aria-label="Abrir mapa mental em tela cheia"
-                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-2.5 py-2 text-[10px] font-semibold text-slate-900 transition hover:border-slate-400 hover:bg-slate-200"
+                className="flex items-center gap-1.5 rounded-full border border-[#e5dbd1] bg-[#f8f3ed] px-3.5 py-2.5 text-[11px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:bg-[#f6eae4] hover:text-[#8f352e]"
               >
                 <Maximize2 size={12} />
                 Tela cheia
@@ -1202,13 +1202,13 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
             </div>
           </div>
 
-          <div className="mt-4 border-t border-slate-200 pt-3">
+          <div className="mt-4 border-t border-[#e8ded5] pt-4">
             {toolbar}
           </div>
 
           <div className="mt-3">
             {queryActive && matchIds.size > 0 && (
-              <p className="mb-2 text-[10px] font-medium text-slate-900">
+              <p className="mb-2 text-[11px] font-medium text-[#62594f]">
                 {matchIds.size} conceito{matchIds.size === 1 ? '' : 's'} encontrado{matchIds.size === 1 ? '' : 's'} para “{query.trim()}”.
               </p>
             )}
@@ -1229,31 +1229,31 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
               />
             </div>
           ) : (
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[10px] leading-4 text-slate-600">
-              <Lightbulb size={13} className="shrink-0 text-slate-900" />
-              Clique em um nó para ver a explicação completa, escrever uma mnemônica e marcar o que já lembra. Use <span className="rounded border border-slate-200 bg-white px-1 text-[9px] text-slate-700">Revisar</span> para se testar.
+            <div className="mt-3 flex items-start gap-2 rounded-[1.15rem_0.6rem_1.15rem_0.6rem] border border-[#ebe2d9] bg-[#faf6f0] px-3.5 py-3 text-[12px] leading-5 text-[#62594f]">
+              <Lightbulb size={14} className="mt-0.5 shrink-0 text-[#a33a33]" />
+              <span>Clique em um nó para ver a explicação completa, escrever uma mnemônica e marcar o que já lembra. Use <span className="rounded-full border border-[#e8ded5] bg-[#fffdfa] px-2 py-0.5 text-[10px] font-medium text-[#62594f]">Revisar</span> para se testar.</span>
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[9px] text-slate-500">
-            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-rose-500" /> ramos coloridos</span>
-            <span className="flex items-center gap-1.5"><CircleCheck size={10} className="text-slate-900" /> memorizado</span>
-            <span className="flex items-center gap-1.5"><RotateCcw size={9} className="text-amber-700" /> revisar depois</span>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#82786e]">
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#b93832]" /> ramos coloridos</span>
+            <span className="flex items-center gap-1.5"><CircleCheck size={11} className="text-[#59744f]" /> memorizado</span>
+            <span className="flex items-center gap-1.5"><RotateCcw size={10} className="text-[#a06c39]" /> revisar depois</span>
             <span className="ml-auto hidden sm:flex">Clique duas vezes em um nó para expandir ou recolher o ramo.</span>
           </div>
         </div>
       </section>
 
       {isFullScreen && (
-        <div role="dialog" aria-modal="true" aria-label="Mapa mental em tela cheia" className="fixed inset-0 z-[220] flex flex-col bg-slate-50 text-slate-900">
-          <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div role="dialog" aria-modal="true" aria-label="Mapa mental em tela cheia" className="fixed inset-0 z-[220] flex flex-col bg-[#f7f3ed] text-[#302d29]">
+          <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#e8ded5] bg-[#fffdfa]/95 px-4 py-3 backdrop-blur sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[50%_50%_44%_56%] border border-[#efdad3] bg-[#f8e9e4] text-[#a33a33]">
                 <Network size={17} />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">{root.label}</p>
-                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                <p className="truncate font-serif text-[17px] font-semibold text-[#302d29]">{root.label}</p>
+                <p className="text-[11px] text-[#82786e]">
                   Mapa mental · {reviewable.length} conceitos · {masteredCount} memorizados
                 </p>
               </div>
@@ -1262,22 +1262,22 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
               <button
                 type="button"
                 onClick={openReview}
-                className="flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-rose-700"
+                className="flex items-center gap-1.5 rounded-full bg-[#b93832] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#9e302b]"
               >
                 <Brain size={13} /> Revisar
               </button>
-              <button type="button" onClick={closeFullScreen} className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-rose-200 hover:text-rose-700">
+              <button type="button" onClick={closeFullScreen} className="flex shrink-0 items-center gap-2 rounded-full border border-[#e5dbd1] bg-[#fffdfa] px-4 py-2 text-[12px] font-semibold text-[#62594f] transition hover:border-[#d7b7ad] hover:text-[#a33a33]">
                 <Minimize2 size={13} /> Sair
               </button>
             </div>
           </header>
 
-          <div className="relative shrink-0 border-b border-slate-200 px-4 py-2.5 sm:px-6">
+          <div className="relative shrink-0 border-b border-[#e8ded5] px-4 py-3 sm:px-6">
             <div className="flex flex-wrap items-center gap-3">
               {toolbar}
-              <span className="ml-auto hidden items-center gap-3 text-[9px] text-slate-500 sm:flex">
-                <span className="flex items-center gap-1.5"><CircleCheck size={10} className="text-slate-900" /> memorizado</span>
-                <span className="flex items-center gap-1.5"><RotateCcw size={9} className="text-amber-700" /> revisar</span>
+                <span className="ml-auto hidden items-center gap-3 text-[10px] text-[#82786e] sm:flex">
+                <span className="flex items-center gap-1.5"><CircleCheck size={11} className="text-[#59744f]" /> memorizado</span>
+                <span className="flex items-center gap-1.5"><RotateCcw size={10} className="text-[#a06c39]" /> revisar</span>
               </span>
             </div>
           </div>
@@ -1287,7 +1287,7 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
               {mapBody(true)}
             </div>
             {selectedEntry && (
-              <aside className="max-h-[40%] shrink-0 overflow-y-auto lg:max-h-none lg:w-[330px]">
+              <aside className="max-h-[40%] shrink-0 overflow-y-auto lg:max-h-none lg:w-[350px]">
                 <MindMapInspector
                   key={selectedEntry.node.id}
                   entry={selectedEntry}
@@ -1304,8 +1304,8 @@ export default function LearningMindMap({ root, marks, notes, onMark, onNote }: 
           </div>
 
           {!selectedEntry && (
-            <div className="relative shrink-0 pb-4 text-center text-[10px] text-slate-500">
-              <Lightbulb size={11} className="mr-1 inline text-slate-900" />
+            <div className="relative shrink-0 pb-4 text-center text-[11px] text-[#82786e]">
+              <Lightbulb size={12} className="mr-1 inline text-[#a33a33]" />
               Selecione um conceito para ver detalhes, criar uma mnemônica e marcar o que já lembra.
             </div>
           )}

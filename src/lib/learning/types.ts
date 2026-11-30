@@ -58,12 +58,20 @@ export type LearningWikipediaArticle = {
   images: LearningWikipediaImage[];
 };
 
+export type LearningSourceArticle = LearningWikipediaArticle & {
+  provider: string;
+  author?: string;
+  license?: string;
+  pdfUrl?: string;
+};
+
 export type LearningResearch = {
   query: string;
   searchedAt: string;
   providers: string[];
   resources: LearningResource[];
   wikipediaArticles?: LearningWikipediaArticle[];
+  sourceArticles?: LearningSourceArticle[];
 };
 
 export type TeacherActionSuggestion = {
@@ -130,6 +138,7 @@ export type TeacherLessonPlan = {
   mindMap: TeacherMindMapNode;
   resources?: LearningResource[];
   wikipediaArticles?: LearningWikipediaArticle[];
+  sourceArticles?: LearningSourceArticle[];
 };
 
 export type TeacherLessonUpdate = {
@@ -334,17 +343,35 @@ const normalizeLearningWikipediaArticles = (value: unknown): LearningWikipediaAr
   });
 };
 
+const normalizeLearningSourceArticles = (value: unknown): LearningSourceArticle[] => {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 10).flatMap((item) => {
+    if (!isRecord(item)) return [];
+    const article = normalizeLearningWikipediaArticles([item])[0];
+    const provider = cleanText(item.provider, '', 80);
+    const author = cleanText(item.author, '', 180);
+    const license = cleanText(item.license, '', 180);
+    const candidatePdfUrl = cleanHttpUrl(item.pdfUrl);
+    const pdfUrl = candidatePdfUrl.startsWith('https://') ? candidatePdfUrl : '';
+    return article && provider
+      ? [{ ...article, provider, ...(author ? { author } : {}), ...(license ? { license } : {}), ...(pdfUrl ? { pdfUrl } : {}) }]
+      : [];
+  });
+};
+
 export const normalizeLearningResearch = (value: unknown): LearningResearch | undefined => {
   if (!isRecord(value)) return undefined;
   const resources = normalizeLearningResources(value.resources);
   const wikipediaArticles = normalizeLearningWikipediaArticles(value.wikipediaArticles);
-  if (resources.length === 0 && wikipediaArticles.length === 0) return undefined;
+  const sourceArticles = normalizeLearningSourceArticles(value.sourceArticles);
+  if (resources.length === 0 && wikipediaArticles.length === 0 && sourceArticles.length === 0) return undefined;
   return {
     query: cleanText(value.query, 'Tema da aula', 180),
     searchedAt: cleanText(value.searchedAt, new Date().toISOString(), 40),
     providers: cleanList(value.providers, 8, 80),
     resources,
     ...(wikipediaArticles.length > 0 ? { wikipediaArticles } : {}),
+    ...(sourceArticles.length > 0 ? { sourceArticles } : {}),
   };
 };
 
@@ -610,6 +637,7 @@ export const normalizeTeacherResponse = (value: unknown): TeacherApiResponse => 
     const explanation = cleanText(raw.explanation, '', 7000) || steps.map((step) => step.content).join('\n\n');
     const resources = normalizeLearningResources(raw.resources);
     const wikipediaArticles = normalizeLearningWikipediaArticles(raw.wikipediaArticles);
+    const sourceArticles = normalizeLearningSourceArticles(raw.sourceArticles);
     const title = cleanText(raw.title, 'Aula interativa', 120);
     const topic = cleanText(raw.topic, 'Tema de estudo', 180);
     const objective = cleanText(raw.objective, 'Compreender o tema por meio de explicação e prática.', 360);
@@ -635,6 +663,7 @@ export const normalizeTeacherResponse = (value: unknown): TeacherApiResponse => 
       mindMap,
       ...(resources.length > 0 ? { resources } : {}),
       ...(wikipediaArticles.length > 0 ? { wikipediaArticles } : {}),
+      ...(sourceArticles.length > 0 ? { sourceArticles } : {}),
     };
     if (steps.length === 0) throw new Error('O plano de aula veio sem etapas válidas. Tente novamente.');
   }

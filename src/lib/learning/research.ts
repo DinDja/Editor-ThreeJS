@@ -3,6 +3,7 @@ import 'server-only';
 import type {
   LearningResearch,
   LearningResource,
+  LearningSourceArticle,
   LearningWikipediaArticle,
   LearningWikipediaImage,
 } from './types';
@@ -12,13 +13,22 @@ const MAX_RESEARCH_RESPONSE_CHARS = 280_000;
 const MAX_WIKIPEDIA_PARSE_RESPONSE_CHARS = 480_000;
 const MAX_RESOURCES = 12;
 const RESEARCH_CACHE_TTL_MS = 10 * 60_000;
-const RESEARCH_CACHE_VERSION = 'v7-reliable-media-curation';
+const RESEARCH_CACHE_VERSION = 'v10-native-educare-pdf-covers';
 const MAX_WIKIPEDIA_IMAGES = 8;
 const MAX_WIKIPEDIA_IMAGE_CANDIDATES = 24;
 const MAX_WIKIPEDIA_IMAGE_BATCH_SIZE = 6;
 const MAX_WIKIPEDIA_IMAGE_RESPONSE_CHARS = 500_000;
 const MAX_WIKIPEDIA_EXCERPT_CHARS = 12_000;
+const MAX_SOURCE_ARTICLE_EXCERPT_CHARS = 2_400;
+const MAX_EDUCARE_SEARCH_RESPONSE_CHARS = 1_200_000;
 const WIKIPEDIA_USER_AGENT = 'Editor-ThreeJS-Learning/1.0 (https://github.com/DinDja/Editor-ThreeJS)';
+const EDUCATIONAL_SOURCES = [
+  { id: 'educapes', provider: 'eduCAPES', domain: 'educapes.capes.gov.br' },
+  { id: 'mec-red', provider: 'MEC RED', domain: 'plataformaintegrada.mec.gov.br' },
+  { id: 'educare', provider: 'Educare Fiocruz', domain: 'educare.fiocruz.br' },
+  { id: 'embriao', provider: 'EMBRIAO +20', domain: 'embriao.ib.unicamp.br' },
+  { id: 'ibge-educa', provider: 'IBGE Educa', domain: 'educa.ibge.gov.br' },
+] as const;
 const researchCache = new Map<string, { expiresAt: number; value: LearningResearch }>();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -26,6 +36,23 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const text = (value: unknown, maxLength: number) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, maxLength) : '';
+
+const truncateAtNaturalBoundary = (value: string, maxLength: number) => {
+  if (value.length <= maxLength) return value.trim();
+  const candidate = value.slice(0, maxLength);
+  const incompleteImageMarker = candidate.lastIndexOf('[[WIKI_IMAGE:') > candidate.lastIndexOf(']]')
+    ? candidate.lastIndexOf('[[WIKI_IMAGE:')
+    : candidate.length;
+  const paragraphBoundary = candidate.lastIndexOf('\n\n');
+  const lastSentence = Array.from(candidate.matchAll(/[.!?](?:["'’”)}\]]+)?(?=\s|$)/g)).pop();
+  const sentenceBoundary = lastSentence?.index === undefined ? -1 : lastSentence.index + lastSentence[0].length;
+  const naturalBoundary = Math.min(Math.max(paragraphBoundary, sentenceBoundary), incompleteImageMarker);
+  if (naturalBoundary >= maxLength * 0.55) return candidate.slice(0, naturalBoundary).trimEnd();
+
+  const wordBoundary = candidate.lastIndexOf(' ', incompleteImageMarker);
+  const clipped = candidate.slice(0, wordBoundary > 0 ? wordBoundary : incompleteImageMarker).trimEnd();
+  return clipped ? `${clipped}…` : '';
+};
 
 const stripHtml = (value: unknown, maxLength: number) =>
   text(value, maxLength)
@@ -345,11 +372,11 @@ const searchYouTubeFromWeb = async (query: string, requestSignal?: AbortSignal) 
 const decodeWikiEntities = (value: string) => {
   const namedEntities: Record<string, string> = {
     amp: '&', apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>',
-    aacute: 'á', Aacute: 'Á', acirc: 'â', Acirc: 'Â', atilde: 'ã', Atilde: 'Ã',
-    agrave: 'à', Agrave: 'À', eacute: 'é', Eacute: 'É', ecirc: 'ê', Ecirc: 'Ê',
-    iacute: 'í', Iacute: 'Í', oacute: 'ó', Oacute: 'Ó', ocirc: 'ô', Ocirc: 'Ô',
-    otilde: 'õ', Otilde: 'Õ', uacute: 'ú', Uacute: 'Ú', ccedil: 'ç', Ccedil: 'Ç',
-    ndash: '–', mdash: '—', hellip: '…',
+    aacute: '\u00e1', Aacute: '\u00c1', acirc: '\u00e2', Acirc: '\u00c2', atilde: '\u00e3', Atilde: '\u00c3',
+    agrave: '\u00e0', Agrave: '\u00c0', eacute: '\u00e9', Eacute: '\u00c9', ecirc: '\u00ea', Ecirc: '\u00ca',
+    iacute: '\u00ed', Iacute: '\u00cd', oacute: '\u00f3', Oacute: '\u00d3', ocirc: '\u00f4', Ocirc: '\u00d4',
+    otilde: '\u00f5', Otilde: '\u00d5', uacute: '\u00fa', Uacute: '\u00da', ccedil: '\u00e7', Ccedil: '\u00c7',
+    ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
   };
   return value
     .replace(/&([a-zA-Z]+);/g, (entity, name: string) => namedEntities[name] ?? entity)
@@ -528,7 +555,7 @@ const wikiHtmlToMarkdown = (value: unknown, maxLength = MAX_WIKIPEDIA_EXCERPT_CH
   if (typeof value !== 'string') return '';
   const articleHtml = replaceWikipediaImagesWithMarkers(cleanWikipediaArticleHtml(value.slice(0, MAX_WIKIPEDIA_PARSE_RESPONSE_CHARS)))
     .replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, wikipediaTableToMarkdown);
-  return decodeWikiEntities(articleHtml
+  const markdown = decodeWikiEntities(articleHtml
     .replace(/<h([2-6])\b[^>]*>([^]*?)<\/h\1>/gi, (_, level: string, content: string) => `\n\n${'#'.repeat(Math.min(Number(level), 5))} ${content}\n\n`)
     .replace(/<(?:b|strong)\b[^>]*>([^]*?)<\/(?:b|strong)>/gi, '**$1**')
     .replace(/<(?:i|em)\b[^>]*>([^]*?)<\/(?:i|em)>/gi, '*$1*')
@@ -547,8 +574,8 @@ const wikiHtmlToMarkdown = (value: unknown, maxLength = MAX_WIKIPEDIA_EXCERPT_CH
     .replace(/\n[ \t]+/g, '\n')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, maxLength);
+    .trim();
+  return truncateAtNaturalBoundary(markdown, maxLength);
 };
 
 const wikipediaTextKey = (value: string) => value
@@ -626,12 +653,15 @@ const curateWikipediaExcerpt = (html: string, query: string, articleTitle: strin
   for (const section of selectedSections) {
     const remaining = MAX_WIKIPEDIA_EXCERPT_CHARS - totalChars - 2;
     if (remaining <= 0) break;
-    const excerpt = section.markdown.slice(0, Math.min(2_800, remaining)).trim();
+    const excerpt = truncateAtNaturalBoundary(section.markdown, Math.min(2_800, remaining));
     if (!excerpt) continue;
     chunks.push(excerpt);
     totalChars += excerpt.length + 2;
   }
-  return insertRepresentativeWikipediaImage(chunks.join('\n\n').slice(0, MAX_WIKIPEDIA_EXCERPT_CHARS), pageImage);
+  return insertRepresentativeWikipediaImage(
+    truncateAtNaturalBoundary(chunks.join('\n\n'), MAX_WIKIPEDIA_EXCERPT_CHARS),
+    pageImage,
+  );
 };
 
 const isWikipediaInterfaceImage = (title: string) =>
@@ -1022,6 +1052,485 @@ const searchWeb = async (query: string, requestSignal?: AbortSignal): Promise<Le
   });
 };
 
+type EducationalSearchResult = {
+  title: string;
+  url: string;
+  description: string;
+  thumbnailUrl?: string;
+  author?: string;
+  license?: string;
+  images?: Array<{ url: string; alt: string }>;
+  pdfUrl?: string;
+};
+
+const isAllowedEducationalSourceUrl = (value: string, domain: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:'
+      && !url.username
+      && !url.password
+      && (!url.port || url.port === '443')
+      && (url.hostname === domain || url.hostname.endsWith('.' + domain));
+  } catch {
+    return false;
+  }
+};
+
+const searchEducationalSourceWithDuckDuckGo = async (
+  query: string,
+  domain: string,
+  requestSignal?: AbortSignal,
+): Promise<EducationalSearchResult[]> => {
+  const url = new URL('https://html.duckduckgo.com/html/');
+  url.searchParams.set('q', `site:${domain} ${query}`);
+  url.searchParams.set('kl', 'br-pt');
+  const signal = requestSignal
+    ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(RESEARCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      signal,
+      cache: 'no-store',
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36',
+      },
+    });
+    if (!response.ok) return [];
+    const html = await response.text();
+    if (html.length > 1_500_000) return [];
+
+    const results: EducationalSearchResult[] = [];
+    const seen = new Set<string>();
+    const resultAnchors = Array.from(html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi))
+      .filter((anchor) => /\bresult__a\b/i.test(anchor[1] ?? ''));
+    for (const [index, anchor] of resultAnchors.entries()) {
+      const attributes = anchor[1] ?? '';
+      const hrefMatch = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const rawHref = decodeWikiEntities(hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? '');
+      if (!rawHref) continue;
+
+      let resultUrl = '';
+      try {
+        const searchUrl = new URL(rawHref, 'https://duckduckgo.com');
+        const redirectedUrl = searchUrl.searchParams.get('uddg');
+        resultUrl = redirectedUrl ? new URL(redirectedUrl).toString() : searchUrl.toString();
+      } catch {
+        continue;
+      }
+      if (!isAllowedEducationalSourceUrl(resultUrl, domain) || seen.has(resultUrl)) continue;
+      const title = stripHtml(decodeWikiEntities(anchor[2] ?? ''), 180);
+      if (!title) continue;
+      const position = anchor.index ?? 0;
+      const nextPosition = resultAnchors[index + 1]?.index ?? position + 6_000;
+      const resultBlock = html.slice(position, Math.min(html.length, nextPosition));
+      const snippet = Array.from(resultBlock.matchAll(/<([a-z][\w-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi))
+        .find((match) => /\bresult__snippet\b/i.test(match[2] ?? ''));
+      const description = snippet ? stripHtml(decodeWikiEntities(snippet[3] ?? ''), 2_000) : '';
+      seen.add(resultUrl);
+      results.push({
+        title,
+        url: resultUrl,
+        description,
+        ...(new URL(resultUrl).pathname.toLocaleLowerCase('en-US').endsWith('.pdf') ? { pdfUrl: resultUrl } : {}),
+      });
+      if (results.length >= 4) break;
+    }
+    return results;
+  } catch {
+    return [];
+  }
+};
+
+const sourcePageAttribute = (attributes: string, name: string) => {
+  const match = attributes.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return decodeWikiEntities(match?.[1] ?? match?.[2] ?? match?.[3] ?? '');
+};
+
+const searchEduCapes = async (query: string, requestSignal?: AbortSignal): Promise<EducationalSearchResult[]> => {
+  const url = new URL('https://educapes.capes.gov.br/simple-search');
+  url.searchParams.set('query', query.replace(/:\s*/g, ' '));
+  url.searchParams.set('rpp', '8');
+  const signal = requestSignal
+    ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(RESEARCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      signal,
+      cache: 'no-store',
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7',
+        'User-Agent': WIKIPEDIA_USER_AGENT,
+      },
+    });
+    if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('html')) return [];
+    const html = await response.text();
+    if (html.length > 1_500_000) return [];
+
+    const results: EducationalSearchResult[] = [];
+    const seen = new Set<string>();
+    for (const item of html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+      const anchor = (item[1] ?? '').match(/<a\b([^>]*)>([\s\S]*?)<\/a>/i);
+      if (!anchor) continue;
+      const href = sourcePageAttribute(anchor[1] ?? '', 'href');
+      if (!href || !/\/handle\//i.test(href)) continue;
+      const resultUrl = new URL(href, 'https://educapes.capes.gov.br').toString();
+      if (!isAllowedEducationalSourceUrl(resultUrl, 'educapes.capes.gov.br') || seen.has(resultUrl)) continue;
+      const title = stripHtml(decodeWikiEntities(anchor[2] ?? ''), 180);
+      if (!title) continue;
+      seen.add(resultUrl);
+      results.push({ title, url: resultUrl, description: '' });
+      if (results.length >= 8) break;
+    }
+    return results;
+  } catch {
+    return [];
+  }
+};
+
+const searchEducare = async (query: string, requestSignal?: AbortSignal): Promise<EducationalSearchResult[]> => {
+  const topic = query.split(':').slice(1).join(':').trim() || query;
+  const stopWords = new Set(['com', 'das', 'dos', 'e', 'para', 'por', 'que', 'uma', 'uns', 'the']);
+  const searchTerms = Array.from(new Set(topic.toLocaleLowerCase('pt-BR')
+    .split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2 && !stopWords.has(term))))
+    .slice(0, 3);
+  if (searchTerms.length === 0) return [];
+
+  const searchTerm = async (term: string): Promise<EducationalSearchResult[]> => {
+    const signal = requestSignal
+      ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
+      : AbortSignal.timeout(RESEARCH_TIMEOUT_MS);
+    const body = new URLSearchParams({
+      text: term,
+      pageSize: '20',
+      orderBy: '{"order":"desc","sort":"created_at"}',
+      page: '1',
+      textTypes: JSON.stringify(['title', 'description', 'author']),
+    });
+    try {
+      const response = await fetch('https://educare.fiocruz.br/resource/search', {
+        method: 'POST',
+        signal,
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          'User-Agent': WIKIPEDIA_USER_AGENT,
+        },
+        body,
+      });
+      if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('json')) return [];
+      const responseText = await response.text();
+      if (responseText.length > MAX_EDUCARE_SEARCH_RESPONSE_CHARS) return [];
+      const payload: unknown = JSON.parse(responseText);
+      if (!isRecord(payload) || !Array.isArray(payload.data)) return [];
+      return payload.data.flatMap((item): EducationalSearchResult[] => {
+        if (!isRecord(item)) return [];
+        const title = text(item.title, 180);
+        const description = text(item.description, 12_000)
+          .replace(/([,;:!?])(?=[A-Za-z\u00c0-\u00ff])/g, '$1 ')
+          .replace(/\.([A-Z\u00c0-\u00dd])/g, '. $1');
+        const resourceId = text(item.resource_id, 120);
+        if (!title || !resourceId) return [];
+        const slug = text(item.slug, 300);
+        const resourceUrl = slug.startsWith('/resource/show?')
+          ? new URL(slug, 'https://educare.fiocruz.br').toString()
+          : new URL(`/resource/show?id=${encodeURIComponent(resourceId)}`, 'https://educare.fiocruz.br').toString();
+        const authors = Array.isArray(item.authors)
+          ? item.authors.flatMap((author) => isRecord(author) ? [text(author.author_name, 120)] : []).filter(Boolean)
+          : [];
+        const files = Array.isArray(item.files) ? item.files : [];
+        const pdfFile = files.find((file) => isRecord(file)
+          && /\.pdf$/i.test(text(file.type, 20))
+          && /^\/file-storage\/[a-z\d_-]+$/i.test(text(file.slug, 300)));
+        const pdfUrl = isRecord(pdfFile)
+          ? new URL(text(pdfFile.slug, 300), 'https://educare.fiocruz.br').toString()
+          : '';
+        const images = files.flatMap((file): Array<{ url: string; alt: string }> => {
+          if (!isRecord(file) || !/^(?:\.png|\.jpe?g|\.webp|\.gif)$/i.test(text(file.type, 20))) return [];
+          const fileSlug = text(file.slug, 300);
+          if (!/^\/file-storage\/[a-z\d_-]+$/i.test(fileSlug)) return [];
+          return [{ url: new URL(fileSlug, 'https://educare.fiocruz.br').toString(), alt: title }];
+        }).slice(0, 3);
+        return [{
+          title,
+          url: resourceUrl,
+          description,
+          ...(authors.length > 0 ? { author: authors.join(', ').slice(0, 180) } : {}),
+          ...(text(item.terms_use, 180) ? { license: text(item.terms_use, 180) } : {}),
+          ...(images.length > 0 ? { images } : {}),
+          ...(pdfUrl ? { pdfUrl } : {}),
+        }];
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  const resultGroups = await Promise.all(searchTerms.map(searchTerm));
+  const unique = new Map<string, EducationalSearchResult>();
+  for (const result of resultGroups.flat()) {
+    if (!unique.has(result.url)) unique.set(result.url, result);
+  }
+  return Array.from(unique.values());
+};
+
+const fetchEducationalSourcePreview = async (
+  result: EducationalSearchResult,
+  domain: string,
+  requestSignal?: AbortSignal,
+) => {
+  if (!isAllowedEducationalSourceUrl(result.url, domain)
+    || new URL(result.url).pathname.toLocaleLowerCase('en-US').endsWith('.pdf')) return null;
+  const signal = requestSignal
+    ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(RESEARCH_TIMEOUT_MS);
+  try {
+    let pageUrl = new URL(result.url);
+    let response: Response | null = null;
+    for (let redirectCount = 0; redirectCount <= 2; redirectCount += 1) {
+      response = await fetch(pageUrl, {
+        signal,
+        redirect: 'manual',
+        cache: 'no-store',
+        headers: {
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7',
+          'User-Agent': WIKIPEDIA_USER_AGENT,
+        },
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers.get('location');
+      if (!location || redirectCount === 2) return null;
+      const redirectedUrl = new URL(location, pageUrl);
+      if (!isAllowedEducationalSourceUrl(redirectedUrl.toString(), domain)) return null;
+      pageUrl = redirectedUrl;
+    }
+    if (!response || !response.ok) return null;
+    const contentType = response.headers.get('content-type')?.toLocaleLowerCase() ?? '';
+    if (contentType.includes('application/pdf')) {
+      return {
+        excerpt: result.description,
+        imageUrl: '',
+        imageAlt: result.title,
+        author: result.author || '',
+        license: result.license || '',
+        pdfUrl: pageUrl.toString(),
+      };
+    }
+    if (!contentType.includes('html')) return null;
+    const html = await response.text();
+    if (html.length > 1_500_000) return null;
+
+    const metadata = new Map<string, string[]>();
+    for (const match of html.matchAll(/<meta\b([^>]*)>/gi)) {
+      const attributes = match[1] ?? '';
+      const key = (sourcePageAttribute(attributes, 'property') || sourcePageAttribute(attributes, 'name')).toLocaleLowerCase();
+      const value = sourcePageAttribute(attributes, 'content');
+      if (key && value) {
+        const values = metadata.get(key) ?? [];
+        if (!values.includes(value)) values.push(value);
+        metadata.set(key, values);
+      }
+    }
+    const getMeta = (...keys: string[]) => keys.map((key) => metadata.get(key)?.[0] ?? '').find(Boolean) ?? '';
+    const getMetaList = (...keys: string[]) => Array.from(new Set(keys.flatMap((key) => metadata.get(key) ?? []))).join(' \u00b7 ');
+    const bodyMatch = html.match(/<(main|article)\b[^>]*>([\s\S]*?)<\/\1>/i);
+    const articleHtml = bodyMatch?.[2] ?? html;
+    const body = articleHtml
+      .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+    const paragraphs = Array.from(body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi))
+      .map((match) => stripHtml(decodeWikiEntities(match[1] ?? ''), 4_000))
+      .filter((paragraph) => paragraph.length > 60)
+      .slice(0, 8);
+    const pageText = truncateAtNaturalBoundary(paragraphs.join('\n\n'), MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    const firstPageImage = Array.from(body.matchAll(/<img\b([^>]*)>/gi))
+      .map((match) => ({
+        url: sourcePageAttribute(match[1] ?? '', 'src') || sourcePageAttribute(match[1] ?? '', 'data-src'),
+        alt: sourcePageAttribute(match[1] ?? '', 'alt'),
+      }))
+      .find((image) => image.url);
+    let imageUrl = getMeta('og:image', 'twitter:image') || firstPageImage?.url || '';
+    if (imageUrl) {
+      try {
+        const resolvedImage = new URL(imageUrl, pageUrl);
+        imageUrl = resolvedImage.protocol === 'https:' ? resolvedImage.toString() : '';
+      } catch {
+        imageUrl = '';
+      }
+    }
+    const metadataExcerpt = getMeta(
+      'citation_abstract',
+      'dcterms.abstract',
+      'dc.description.abstract',
+      'dcterms.description',
+      'dc.description',
+      'og:description',
+      'description',
+      'twitter:description',
+    );
+    const excerpt = metadataExcerpt.length >= 160
+      ? truncateAtNaturalBoundary(metadataExcerpt, MAX_SOURCE_ARTICLE_EXCERPT_CHARS)
+      : pageText.length >= 160
+        ? pageText
+        : truncateAtNaturalBoundary(metadataExcerpt || result.description, MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    return {
+      excerpt,
+      imageUrl,
+      imageAlt: getMeta('og:image:alt', 'twitter:image:alt') || firstPageImage?.alt || result.title,
+      author: getMeta('citation_author', 'dc.creator', 'dcterms.creator', 'author'),
+      license: getMetaList('dcterms.license', 'dc.rights', 'dcterms.rights', 'license'),
+      pdfUrl: result.pdfUrl || Array.from(articleHtml.matchAll(/<a\b([^>]*)>/gi))
+        .map((anchor) => sourcePageAttribute(anchor[1] ?? '', 'href'))
+        .flatMap((href) => {
+          try {
+            const linkedUrl = new URL(href, pageUrl);
+            return linkedUrl.pathname.toLocaleLowerCase('en-US').endsWith('.pdf')
+              && isAllowedEducationalSourceUrl(linkedUrl.toString(), domain)
+              ? [linkedUrl.toString()]
+              : [];
+          } catch {
+            return [];
+          }
+        })[0] || '',
+    };
+  } catch {
+    return null;
+  }
+};
+
+const searchEducationalSource = async (
+  query: string,
+  source: typeof EDUCATIONAL_SOURCES[number],
+  requestSignal?: AbortSignal,
+) => {
+  const topicQuery = query.split(':').slice(1).join(':').trim() || query;
+  const queryTerms = topicQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+    .split(/[^a-z0-9]+/)
+    .filter((term) => term.length > 2 && !['com', 'das', 'dos', 'para', 'por', 'uma', 'uns', 'the'].includes(term))
+    .map((term) => term.length > 4 && term.endsWith('s') ? term.slice(0, -1) : term);
+  const searchTextMatchesQuery = (value: string) => {
+    const normalized = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    return queryTerms.length === 0 || queryTerms.some((term) => normalized.includes(term));
+  };
+  let results: EducationalSearchResult[] = [];
+  if (source.id === 'educapes') {
+    results = await searchEduCapes(query, requestSignal);
+  } else if (source.id === 'educare') {
+    results = await searchEducare(query, requestSignal);
+  }
+  if (results.length === 0) {
+    try {
+      results = (await searchWeb(`${query} site:${source.domain}`, requestSignal))
+        .filter((resource) => isAllowedEducationalSourceUrl(resource.url, source.domain))
+        .slice(0, 4)
+        .map((resource) => ({
+          title: resource.title,
+          url: resource.url,
+          description: resource.description,
+          ...(resource.thumbnailUrl ? { thumbnailUrl: resource.thumbnailUrl } : {}),
+          ...(new URL(resource.url).pathname.toLocaleLowerCase('en-US').endsWith('.pdf') ? { pdfUrl: resource.url } : {}),
+        }));
+    } catch {
+      results = [];
+    }
+  }
+  if (results.length === 0 || (source.id !== 'educapes'
+    && !results.some((result) => searchTextMatchesQuery(`${result.title} ${result.description}`)))) {
+    const duckDuckGoResults = await searchEducationalSourceWithDuckDuckGo(query, source.domain, requestSignal);
+    const seenUrls = new Set(results.map((result) => result.url));
+    results.push(...duckDuckGoResults.filter((result) => !seenUrls.has(result.url)));
+  }
+
+  const candidates = results
+    .filter((result) => isAllowedEducationalSourceUrl(result.url, source.domain))
+    .filter((result) => {
+      const path = new URL(result.url).pathname;
+      return path !== '/' && !/\/(?:entrar|login|sobre|ajuda|home|busca|search|resource\/search)\/?$/i.test(path);
+    })
+    .filter((result) => searchTextMatchesQuery(`${result.title} ${result.description}`))
+    .sort((left, right) => {
+      const relevance = (result: EducationalSearchResult) => {
+        const title = result.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+        const description = result.description.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+        const titleMatches = queryTerms.filter((term) => title.includes(term)).length;
+        const matchedTerms = queryTerms.filter((term) => title.includes(term) || description.includes(term)).length;
+        return titleMatches * 5 + (matchedTerms - titleMatches) * 2 + Math.min(4, Math.floor(description.length / 600));
+      };
+      return relevance(right) - relevance(left);
+    })
+    .slice(0, 4);
+  const previews = await Promise.all(candidates.map((result) => fetchEducationalSourcePreview(result, source.domain, requestSignal)));
+  const rankedCandidates = candidates.flatMap((result, index) => {
+    const preview = previews[index];
+    const excerptCandidates = [preview?.excerpt, result.description]
+      .filter((value): value is string => Boolean(value?.trim()))
+      .sort((left, right) => right.length - left.length);
+    const excerpt = truncateAtNaturalBoundary(excerptCandidates[0] ?? '', MAX_SOURCE_ARTICLE_EXCERPT_CHARS);
+    const isGenericExcerpt = /^(?:recurso do portal relacionado|recurso educacional de .* relacionado|fonte externa relacionada)/i.test(excerpt.trim());
+    const haystack = `${result.title} ${isGenericExcerpt ? '' : excerpt}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    const matchedTerms = queryTerms.filter((term) => haystack.includes(term)).length;
+    const titleText = result.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    const titleMatches = queryTerms.filter((term) => titleText.includes(term)).length;
+    if (matchedTerms === 0 || (isGenericExcerpt && titleMatches === 0)) return [];
+    if (!excerpt || excerpt.trim().length < 80) return [];
+    const score = titleMatches * 5 + (matchedTerms - titleMatches) * 2 + Math.min(4, Math.floor(excerpt.length / 600));
+    return [{ result, preview, excerpt, score }];
+  }).sort((a, b) => b.score - a.score).slice(0, 2);
+
+  const articles: LearningSourceArticle[] = [];
+  const resources: LearningResource[] = [];
+  for (const { result, preview, excerpt } of rankedCandidates) {
+    const sourceImages = [
+      ...(result.images ?? []),
+      ...(preview?.imageUrl ? [{ url: preview.imageUrl, alt: preview.imageAlt || result.title }] : []),
+      ...(result.thumbnailUrl ? [{ url: result.thumbnailUrl, alt: result.title }] : []),
+    ].filter((image, index, images) => isAllowedEducationalSourceUrl(image.url, source.domain)
+      && images.findIndex((candidate) => candidate.url === image.url) === index).slice(0, 3);
+    const imageUrl = sourceImages[0]?.url || '';
+    const pdfUrl = result.pdfUrl || preview?.pdfUrl || '';
+    const articleImages: LearningWikipediaImage[] = sourceImages.map((image) => ({
+      fileTitle: `${source.provider}: ${result.title}`,
+      url: image.url,
+      thumbnailUrl: image.url,
+      filePageUrl: result.url,
+      caption: image.alt || result.title,
+      ...((preview?.license || result.license) ? { license: preview?.license || result.license } : {}),
+    }));
+    const author = preview?.author || result.author || '';
+    const license = preview?.license || result.license || '';
+    resources.push(createResource({
+      id: `source-${source.id}-${encodeURIComponent(result.url).slice(0, 44)}`,
+      provider: source.provider,
+      kind: 'reference',
+      title: result.title,
+      description: excerpt,
+      url: result.url,
+      ...(imageUrl ? { thumbnailUrl: imageUrl } : {}),
+      ...(author ? { author } : {}),
+    }));
+    articles.push({
+      provider: source.provider,
+      title: result.title,
+      url: result.url,
+      excerpt,
+      images: articleImages,
+      ...(pdfUrl ? { pdfUrl } : {}),
+      ...(author ? { author } : {}),
+      ...(license ? { license } : {}),
+    });
+  }
+  return { resources, articles };
+};
+
+const searchEducationalSources = async (query: string, requestSignal?: AbortSignal) => {
+  const results = await Promise.allSettled(EDUCATIONAL_SOURCES.map((source) => searchEducationalSource(query, source, requestSignal)));
+  return results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+};
+
 export async function researchLearningTopic(
   topic: string,
   subjectName: string,
@@ -1035,6 +1544,7 @@ export async function researchLearningTopic(
   const results = await Promise.allSettled([
     searchYouTube(query, requestSignal),
     searchWikipedia(query, requestSignal),
+    searchEducationalSources(query, requestSignal),
     searchWeb(query, requestSignal),
   ]);
 
@@ -1046,8 +1556,15 @@ export async function researchLearningTopic(
   const wikipediaResearch = results[1].status === 'fulfilled'
     ? results[1].value
     : { resources: [], articles: [] };
-  const webResources = results[2].status === 'fulfilled' ? results[2].value : [];
-  const resources = [...youtubeResources, ...wikipediaResearch.resources, ...webResources];
+  const educationalResearch = results[2].status === 'fulfilled' ? results[2].value : [];
+  const webResources = results[3].status === 'fulfilled' ? results[3].value : [];
+  const sourceArticles = educationalResearch.flatMap((result) => result.articles);
+  const resources = [
+    ...educationalResearch.flatMap((result) => result.resources),
+    ...youtubeResources,
+    ...wikipediaResearch.resources,
+    ...webResources,
+  ];
   const uniqueResources = Array.from(new Map(resources.map((resource) => [resource.url, resource])).values()).slice(0, MAX_RESOURCES);
 
   const research = {
@@ -1056,6 +1573,7 @@ export async function researchLearningTopic(
     providers: Array.from(new Set(uniqueResources.map((resource) => resource.provider))),
     resources: uniqueResources,
     ...(wikipediaResearch.articles.length > 0 ? { wikipediaArticles: wikipediaResearch.articles } : {}),
+    ...(sourceArticles.length > 0 ? { sourceArticles } : {}),
   };
   if (!resources.some((resource) => resource.kind === 'search')) {
     researchCache.set(cacheKey, { expiresAt: Date.now() + RESEARCH_CACHE_TTL_MS, value: research });
