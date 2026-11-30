@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -41,6 +41,7 @@ type LearningSubjectRadialSelectorProps = {
   onTopicSelect: (subject: LearningSubject, topic: string) => void;
   onReturnToSubjects: () => void;
   onTopicSearchChange: (value: string) => void;
+  onClearSelection?: () => void;
 };
 
 const subjectIcons: Record<string, LucideIcon> = {
@@ -104,6 +105,7 @@ export default function LearningSubjectRadialSelector({
   onTopicSelect,
   onReturnToSubjects,
   onTopicSearchChange,
+  onClearSelection,
 }: LearningSubjectRadialSelectorProps) {
   const firstSubjectDesktopRef = useRef<HTMLButtonElement | null>(null);
   const firstSubjectMobileRef = useRef<HTMLButtonElement | null>(null);
@@ -113,8 +115,31 @@ export default function LearningSubjectRadialSelector({
   const activeSubject = LEARNING_SUBJECTS.find((subject) => subject.id === expandedSubjectId);
   const isTopicLevel = Boolean(activeSubject);
   const subjectPositions = radialPositions(LEARNING_SUBJECTS.length, 38);
-  const topicPositions = radialPositions(activeSubject?.topics.length ?? 0, 38);
+  const [lastSubject, setLastSubject] = useState<LearningSubject | null>(null);
+  const topicSubject = activeSubject ?? lastSubject;
+  const topicPositions = radialPositions(topicSubject?.topics.length ?? 0, 38);
   const normalizedTopicSearch = topicSearch.trim();
+
+  const selectSubject = (subject: LearningSubject) => {
+    setLastSubject(subject);
+    onSubjectSelect(subject);
+  };
+
+  const selectTopic = (subject: LearningSubject, item: string) => {
+    setLastSubject(subject);
+    onTopicSelect(subject, item);
+  };
+
+  const returnToSubjects = () => {
+    if (activeSubject) setLastSubject(activeSubject);
+    onReturnToSubjects();
+  };
+
+  useEffect(() => {
+    if (activeSubject || !lastSubject) return;
+    const timeout = window.setTimeout(() => setLastSubject(null), 520);
+    return () => window.clearTimeout(timeout);
+  }, [activeSubject, lastSubject]);
 
   useEffect(() => {
     if (previousExpandedSubjectIdRef.current === expandedSubjectId) return;
@@ -163,7 +188,7 @@ export default function LearningSubjectRadialSelector({
         key={subject.id}
         ref={index === 0 ? compact ? firstSubjectMobileRef : firstSubjectDesktopRef : undefined}
         type="button"
-        onClick={() => onSubjectSelect(subject)}
+        onClick={() => selectSubject(subject)}
         title={subject.description}
         aria-label={`${subject.name}, ${subject.topics.length} assuntos`}
         aria-pressed={isSelected}
@@ -230,7 +255,7 @@ export default function LearningSubjectRadialSelector({
         key={subject.id + '-' + item}
         ref={index === 0 ? compact ? firstTopicMobileRef : firstTopicDesktopRef : undefined}
         type="button"
-        onClick={() => onTopicSelect(subject, item)}
+        onClick={() => selectTopic(subject, item)}
         title={item}
         aria-pressed={isSelected}
         tabIndex={isTopicLevel ? undefined : -1}
@@ -264,13 +289,25 @@ export default function LearningSubjectRadialSelector({
           <h2 id="learning-map-title" className="mt-2 font-serif text-[1.7rem] tracking-tight text-[#252320] sm:text-[1.95rem]">
             Explore por onde <span className="italic text-[#a33a33]">começar</span>
           </h2>
-          <p className="mt-2 max-w-xl text-[14px] leading-6 text-[#6f6b64]">
+          {/* <p className="mt-2 max-w-xl text-[14px] leading-6 text-[#6f6b64]">
             Siga uma curiosidade e veja os assuntos se conectarem.
-          </p>
+          </p> */}
         </div>
-        <span className="shrink-0 pb-1 text-[12px] text-[#6f6b64]">
-          {LEARNING_SUBJECTS.length} áreas <span className="mx-1 text-[#c8a9a1]">·</span> {LEARNING_SUBJECTS.reduce((total, subject) => total + subject.topics.length, 0)} assuntos
-        </span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="shrink-0 pb-1 text-[12px] text-[#6f6b64]">
+            {LEARNING_SUBJECTS.length} áreas <span className="mx-1 text-[#c8a9a1]">·</span> {LEARNING_SUBJECTS.reduce((total, subject) => total + subject.topics.length, 0)} assuntos
+          </span>
+          {(subjectId !== 'general' || topic.trim() || expandedSubjectId) && onClearSelection && (
+            <button
+              type="button"
+              onClick={onClearSelection}
+              aria-label="Limpar seleção de área e assunto"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-[#a33a33] transition hover:bg-[#f8e9e4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]"
+            >
+              <X size={13} aria-hidden="true" /> Limpar
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -325,7 +362,7 @@ export default function LearningSubjectRadialSelector({
                   <button
                     key={subject.id + '-' + item}
                     type="button"
-                    onClick={() => onTopicSelect(subject, item)}
+                    onClick={() => selectTopic(subject, item)}
                     aria-pressed={isSelected}
                     className={'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#b93832] motion-reduce:transition-none ' + (isSelected ? 'bg-[#fbefec]' : 'hover:bg-white')}
                   >
@@ -352,7 +389,7 @@ export default function LearningSubjectRadialSelector({
         <ChevronRight size={13} className="shrink-0 text-[#c0b8ad]" aria-hidden="true" />
         {activeSubject ? (
           <>
-            <button type="button" onClick={onReturnToSubjects} className="rounded-full px-2 py-1 font-medium text-[#716b62] transition hover:bg-white hover:text-[#a33a33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]">Áreas</button>
+            <button type="button" onClick={returnToSubjects} className="rounded-full px-2 py-1 font-medium text-[#716b62] transition hover:bg-white hover:text-[#a33a33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]">Áreas</button>
             <ChevronRight size={13} className="shrink-0 text-[#c0b8ad]" aria-hidden="true" />
             <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 font-semibold text-[#302d29]">
               <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: subjectPalettes[activeSubject.id]?.accent ?? '#a33a33' }} />
@@ -365,7 +402,7 @@ export default function LearningSubjectRadialSelector({
         {activeSubject && (
           <button
             type="button"
-            onClick={onReturnToSubjects}
+            onClick={returnToSubjects}
             className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-[#a33a33] transition hover:bg-[#f8e9e4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]"
           >
             <ArrowLeft size={13} aria-hidden="true" /> Trocar área
@@ -378,30 +415,38 @@ export default function LearningSubjectRadialSelector({
           <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
             <circle cx="50" cy="50" r="48" fill="none" stroke="#efe8df" strokeWidth="0.32" />
             <circle cx="50" cy="50" r="38" fill="none" stroke="#e8e0d7" strokeWidth="0.35" strokeDasharray="0.7 1.8" />
-            {(activeSubject ? topicPositions : subjectPositions).map((position, index) => {
-              const relatedSubject = activeSubject ?? LEARNING_SUBJECTS[index];
-              const palette = relatedSubject
-                ? subjectPalettes[relatedSubject.id] ?? { accent: '#756d62', surface: '#f1eee8' }
-                : { accent: '#756d62', surface: '#f1eee8' };
-              const isSelectedConnection = activeSubject
-                ? topic === activeSubject.topics[index]
-                : subjectId === LEARNING_SUBJECTS[index]?.id;
-              return (
-                <path
-                  key={relatedSubject?.id + '-' + index}
-                  d={radialConnectorPath(position.x, position.y, index)}
-                  fill="none"
-                  stroke={isSelectedConnection ? palette.accent : activeSubject ? `${palette.accent}46` : '#d5cdc2'}
-                  strokeWidth={isSelectedConnection ? '0.55' : '0.34'}
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                  className="transition-[stroke,stroke-width] duration-500"
-                />
-              );
-            })}
           </svg>
 
-          <div className={'absolute inset-0 transition-all duration-500 ease-out motion-reduce:transition-none ' + (isTopicLevel ? 'pointer-events-none scale-[0.94] opacity-0' : 'pointer-events-auto scale-100 opacity-100')} aria-hidden={isTopicLevel}>
+          <div
+            className={
+              'absolute inset-0 origin-center '
+              + (isTopicLevel
+                ? 'learning-radial-spin-out pointer-events-none'
+                : 'learning-radial-spin-in pointer-events-auto')
+            }
+            aria-hidden={isTopicLevel}
+          >
+            <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+              {subjectPositions.map((position, index) => {
+                const subject = LEARNING_SUBJECTS[index];
+                const palette = subject
+                  ? subjectPalettes[subject.id] ?? { accent: '#756d62', surface: '#f1eee8' }
+                  : { accent: '#756d62', surface: '#f1eee8' };
+                const isSelectedConnection = subjectId === subject?.id;
+                return (
+                  <path
+                    key={'subject-connector-' + (subject?.id ?? index)}
+                    d={radialConnectorPath(position.x, position.y, index)}
+                    fill="none"
+                    stroke={isSelectedConnection ? palette.accent : '#d5cdc2'}
+                    strokeWidth={isSelectedConnection ? '0.55' : '0.34'}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="transition-[stroke,stroke-width] duration-500"
+                  />
+                );
+              })}
+            </svg>
             {LEARNING_SUBJECTS.map((subject, index) => renderSubjectButton(subject, index))}
             <button
               type="button"
@@ -415,23 +460,50 @@ export default function LearningSubjectRadialSelector({
             </button>
           </div>
 
-          {activeSubject && (
-            <div key={activeSubject.id} className={'learning-radial-enter absolute inset-0 transition-all duration-500 ease-out motion-reduce:transition-none ' + (isTopicLevel ? 'pointer-events-auto scale-100 opacity-100' : 'pointer-events-none scale-[0.94] opacity-0')} aria-hidden={!isTopicLevel}>
-              {activeSubject.topics.map((item, index) => renderTopicButton(activeSubject, item, index, false, topicPositions[index]))}
+          {topicSubject && (
+            <div
+              key={topicSubject.id}
+              className={
+                'absolute inset-0 origin-center '
+                + (isTopicLevel
+                  ? 'learning-radial-spin-in pointer-events-auto'
+                  : 'learning-radial-spin-out pointer-events-none')
+              }
+              aria-hidden={!isTopicLevel}
+            >
+              <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+                {topicPositions.map((position, index) => {
+                  const palette = subjectPalettes[topicSubject.id] ?? { accent: '#756d62', surface: '#f1eee8' };
+                  const isSelectedConnection = topic === topicSubject.topics[index];
+                  return (
+                    <path
+                      key={'topic-connector-' + topicSubject.id + '-' + index}
+                      d={radialConnectorPath(position.x, position.y, index)}
+                      fill="none"
+                      stroke={isSelectedConnection ? palette.accent : `${palette.accent}46`}
+                      strokeWidth={isSelectedConnection ? '0.55' : '0.34'}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                      className="transition-[stroke,stroke-width] duration-500"
+                    />
+                  );
+                })}
+              </svg>
+              {topicSubject.topics.map((item, index) => renderTopicButton(topicSubject, item, index, false, topicPositions[index]))}
               <button
                 type="button"
-                onClick={onReturnToSubjects}
-                aria-label={'Voltar às disciplinas a partir de ' + activeSubject.name}
+                onClick={returnToSubjects}
+                aria-label={'Voltar às disciplinas a partir de ' + topicSubject.name}
                 tabIndex={isTopicLevel ? 0 : -1}
                 className="absolute left-1/2 top-1/2 z-20 flex size-[clamp(10.25rem,22vw,11rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1 rounded-[46%_54%_55%_45%/54%_46%_58%_42%] px-5 text-center text-white shadow-[0_18px_42px_-28px_rgba(49,40,34,0.42)] transition duration-300 hover:rotate-[2deg] hover:scale-[1.025] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20 motion-reduce:transition-none"
-                style={{ backgroundColor: subjectPalettes[activeSubject.id]?.accent ?? '#a33a33' }}
+                style={{ backgroundColor: subjectPalettes[topicSubject.id]?.accent ?? '#a33a33' }}
               >
                 {(() => {
-                  const Icon = subjectIcons[activeSubject.id] ?? BookOpen;
+                  const Icon = subjectIcons[topicSubject.id] ?? BookOpen;
                   return <span className="flex size-10 items-center justify-center rounded-full bg-white/20"><Icon size={19} aria-hidden="true" /></span>;
                 })()}
-                <span className="font-serif text-[17px] leading-5">{activeSubject.name}</span>
-                <span className="text-[11px] text-white/80">{activeSubject.topics.length} assuntos · voltar</span>
+                <span className="font-serif text-[17px] leading-5">{topicSubject.name}</span>
+                <span className="text-[11px] text-white/80">{topicSubject.topics.length} assuntos · voltar</span>
               </button>
             </div>
           )}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -380,6 +380,25 @@ const CoruAvatar = ({ className }: { className: string }) => (
     height={64}
     className={`${className} object-contain`}
   />
+);
+
+const LearningPartnerLogos = ({ className = '' }: { className?: string }) => (
+  <div className={`flex items-center gap-4 sm:gap-5 ${className}`}>
+    <Image
+      src="/logo-governo-bahia.png"
+      alt="Governo do Estado da Bahia — Secretaria da Educação"
+      width={800}
+      height={359}
+      className="h-12 w-auto sm:h-[clamp(4.5rem,5vw,5rem)]"
+    />
+    <Image
+      src="/logo-estudo-mais.png"
+      alt="Estudo+ — Juntos aprendemos mais"
+      width={391}
+      height={129}
+      className="h-12 w-auto sm:h-[clamp(4.5rem,5vw,5rem)]"
+    />
+  </div>
 );
 
 const MAX_CLIENT_RESPONSE_CHARS = 80_000;
@@ -1710,6 +1729,7 @@ export default function LearningWorkspace() {
             <p className="text-[15px] font-semibold tracking-tight text-[#292723]">Coru</p>
             <p className="truncate text-[12px] text-[#6f6b64]">Aprender construindo · conhecimento em movimento</p>
           </div>
+               {/* <h1 className="mt-2 max-w-4xl font-serif text-[2rem] leading-[1.1] tracking-tight text-[#292723] sm:text-[2.65rem]">O que você quer <span className="italic text-[#a33a33]">aprender hoje?</span></h1> */}
         </div>
         <div className="flex items-center gap-2">
           <TeacherModelSelector modelId={project.modelId} onModelChange={setModelId} />
@@ -1720,76 +1740,78 @@ export default function LearningWorkspace() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1520px] px-5 pb-10 pt-6 sm:px-7 lg:px-9 lg:pt-8">
             <div className="mb-8 max-w-[62rem]">
-              <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-[#a33a33]"><span className="size-2 rounded-full bg-[#bd6257]" /> ESPAÇO DE APRENDIZAGEM</p>
-              <h1 className="mt-2 max-w-4xl font-serif text-[2rem] leading-[1.1] tracking-tight text-[#292723] sm:text-[2.65rem]">O que você quer <span className="italic text-[#a33a33]">aprender hoje?</span></h1>
-              <p className="mt-3 max-w-3xl text-[15px] leading-6 text-[#625d55]">
+              {/* <h1 className="mt-2 max-w-4xl font-serif text-[2rem] leading-[1.1] tracking-tight text-[#292723] sm:text-[2.65rem]">O que você quer <span className="italic text-[#a33a33]">aprender hoje?</span></h1> */}
+              {/* <p className="mt-3 max-w-3xl text-[15px] leading-6 text-[#625d55]">
                 Comece por uma curiosidade. O Coru organiza uma aula, propõe atividades e, quando ajuda, prepara uma demonstração dentro do editor.
-              </p>
+              </p> */}
             </div>
 
             <div className="grid items-start gap-9 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.48fr)] xl:gap-16">
-              <div className="min-w-0 rounded-[1.75rem] border border-[#e3dbd2] bg-[#fffdfa] p-4 shadow-[0_16px_38px_-32px_rgba(43,34,27,0.35)] sm:p-5">
-                <form id="learning-start-form" onSubmit={handleStartLesson} className="border-b border-[#e9e0d7] pb-6">
-                  <div className="mb-5 flex items-start gap-3">
-                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f7e9e4] text-[11px] font-semibold text-[#a33a33]">01</span>
-                    <div>
-                      <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-[#a33a33]">DEFINA O TEMA</p>
-                      <h2 className="font-serif text-[1.45rem] tracking-tight text-[#302d29]">Comece pelo tema</h2>
-                      <p className="mt-1.5 text-[13px] leading-5 text-[#6f6b64]">Uma pergunta, uma ideia ou algo que você queira entender melhor.</p>
+              <div className="flex min-w-0 flex-col">
+                <div className="min-w-0 rounded-[1.75rem] border border-[#e3dbd2] bg-[#fffdfa] p-4 shadow-[0_16px_38px_-32px_rgba(43,34,27,0.35)] sm:p-5">
+                  <form id="learning-start-form" onSubmit={handleStartLesson} className="border-b border-[#e9e0d7] pb-6">
+                    <div className="mb-5 flex items-start gap-3">
+                      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f7e9e4] text-[11px] font-semibold text-[#a33a33]">01</span>
+                      <div>
+                        <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-[#a33a33]">DEFINA O TEMA</p>
+                        <h2 className="font-serif text-[1.45rem] tracking-tight text-[#302d29]">Comece pelo tema</h2>
+                        <p className="mt-1.5 text-[13px] leading-5 text-[#6f6b64]">Uma pergunta, uma ideia ou algo que você queira entender melhor.</p>
+                      </div>
                     </div>
-                  </div>
 
-                  <label htmlFor="learning-topic" className="block pl-1 text-[13px] font-semibold text-[#49453f]">Tema de estudo</label>
-                  <div className="mt-2 flex min-h-14 items-center gap-3 rounded-[1.5rem_0.7rem_1.5rem_0.7rem] border border-[#e2dbd1] bg-[#fffdfa]/90 px-3.5 shadow-[0_10px_28px_-26px_rgba(43,34,27,0.46)] transition focus-within:border-[#bd6b60] focus-within:shadow-[0_0_0_3px_rgba(185,56,50,0.08)]">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5e7e1] text-[#a33a33"><BookOpen size={17} aria-hidden="true" /></span>
-                    <input
-                      id="learning-topic"
-                      value={topic}
-                      onChange={(event) => setTopic(event.target.value)}
-                      maxLength={180}
-                      placeholder="Ex.: como funciona a gravidade?"
-                      className="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-[#292723] outline-none placeholder:text-[#827c73]"
-                      required
+                    <label htmlFor="learning-topic" className="block pl-1 text-[13px] font-semibold text-[#49453f]">Tema de estudo</label>
+                    <div className="mt-2 flex min-h-14 items-center gap-3 rounded-[1.5rem_0.7rem_1.5rem_0.7rem] border border-[#e2dbd1] bg-[#fffdfa]/90 px-3.5 shadow-[0_10px_28px_-26px_rgba(43,34,27,0.46)] transition focus-within:border-[#bd6b60] focus-within:shadow-[0_0_0_3px_rgba(185,56,50,0.08)]">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5e7e1] text-[#a33a33"><BookOpen size={17} aria-hidden="true" /></span>
+                      <input
+                        id="learning-topic"
+                        value={topic}
+                        onChange={(event) => setTopic(event.target.value)}
+                        maxLength={180}
+                        placeholder="Ex.: como funciona a gravidade?"
+                        className="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-[#292723] outline-none placeholder:text-[#827c73]"
+                        required
+                      />
+                    </div>
+                    <p className="mt-2 pl-1 text-[12px] leading-5 text-[#6f6b64]">O assunto escolhido no mapa também aparece aqui e pode ser ajustado.</p>
+
+                    <div className="mt-5 grid gap-2.5 sm:grid-cols-[0.9fr_1.1fr]">
+                      <LearningLevelSelector level={level} onLevelChange={setLevel} />
+                      <button
+                        type="submit"
+                        disabled={isSending}
+                        aria-busy={isSending}
+                        className="flex min-h-12 w-full appearance-none items-center justify-center gap-2 rounded-full border border-transparent bg-[#b93832] px-4 text-[13px] font-semibold text-white shadow-[0_10px_22px_-16px_rgba(126,41,34,0.82)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#a12f2a] hover:shadow-[0_14px_24px_-15px_rgba(126,41,34,0.78)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/25 disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[#a12f2a] disabled:text-white disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-[#a12f2a] motion-reduce:transition-none"
+                        style={{
+                          backgroundColor: isSending ? '#a12f2a' : '#b93832',
+                          color: '#ffffff',
+                          opacity: 1,
+                        }}
+                      >
+                        {isSending ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpen size={16} aria-hidden="true" />}
+                        <span aria-live="polite">{isSending ? (isResearching ? 'Pesquisando fontes…' : 'Preparando sua aula…') : 'Começar a aprender'}</span>
+                      </button>
+                    </div>
+
+                    {selectedSubject && <p className="mt-3 flex items-start gap-2 rounded-xl px-1 py-1 text-[12px] leading-5 text-[#6f6b64]"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#bd7566]" />{selectedSubject.description}</p>}
+                    {error && <p role="alert" className="mt-3 rounded-[1.1rem_0.65rem_1.1rem_0.65rem] border border-red-200/80 bg-red-50/90 px-4 py-3 text-[13px] leading-5 text-red-800">{error}</p>}
+                  </form>
+
+                  <div className="mt-5">
+                    <LearningHistoryPanel
+                      history={project.history}
+                      currentSession={project.currentSession}
+                      onResume={handleResumeRequest}
+                      onUseTopic={(item) => {
+                        const historySubject = LEARNING_SUBJECTS.find((subject) => subject.name === item.subjectName);
+                        setTopic(item.topic);
+                        setSubjectId(historySubject?.id ?? 'general');
+                        setExpandedSubjectId(historySubject?.id ?? null);
+                        setTopicSearch('');
+                      }}
                     />
                   </div>
-                  <p className="mt-2 pl-1 text-[12px] leading-5 text-[#6f6b64]">O assunto escolhido no mapa também aparece aqui e pode ser ajustado.</p>
-
-                  <div className="mt-5 grid gap-2.5 sm:grid-cols-[0.9fr_1.1fr]">
-                    <LearningLevelSelector level={level} onLevelChange={setLevel} />
-                    <button
-                      type="submit"
-                      disabled={isSending}
-                      aria-busy={isSending}
-                      className="flex min-h-12 w-full appearance-none items-center justify-center gap-2 rounded-full border border-transparent bg-[#b93832] px-4 text-[13px] font-semibold text-white shadow-[0_10px_22px_-16px_rgba(126,41,34,0.82)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#a12f2a] hover:shadow-[0_14px_24px_-15px_rgba(126,41,34,0.78)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/25 disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[#a12f2a] disabled:text-white disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-[#a12f2a] motion-reduce:transition-none"
-                      style={{
-                        backgroundColor: isSending ? '#a12f2a' : '#b93832',
-                        color: '#ffffff',
-                        opacity: 1,
-                      }}
-                    >
-                      {isSending ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpen size={16} aria-hidden="true" />}
-                      <span aria-live="polite">{isSending ? (isResearching ? 'Pesquisando fontes…' : 'Preparando sua aula…') : 'Começar a aprender'}</span>
-                    </button>
-                  </div>
-
-                  {selectedSubject && <p className="mt-3 flex items-start gap-2 rounded-xl px-1 py-1 text-[12px] leading-5 text-[#6f6b64]"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#bd7566]" />{selectedSubject.description}</p>}
-                  {error && <p role="alert" className="mt-3 rounded-[1.1rem_0.65rem_1.1rem_0.65rem] border border-red-200/80 bg-red-50/90 px-4 py-3 text-[13px] leading-5 text-red-800">{error}</p>}
-                </form>
-
-                <div className="mt-5">
-                  <LearningHistoryPanel
-                    history={project.history}
-                    currentSession={project.currentSession}
-                    onResume={handleResumeRequest}
-                    onUseTopic={(item) => {
-                      const historySubject = LEARNING_SUBJECTS.find((subject) => subject.name === item.subjectName);
-                      setTopic(item.topic);
-                      setSubjectId(historySubject?.id ?? 'general');
-                      setExpandedSubjectId(historySubject?.id ?? null);
-                      setTopicSearch('');
-                    }}
-                  />
                 </div>
+                <LearningPartnerLogos className="mt-5 px-1" />
               </div>
 
               <LearningSubjectRadialSelector
@@ -1821,6 +1843,12 @@ export default function LearningWorkspace() {
                 }}
                 onReturnToSubjects={() => setExpandedSubjectId(null)}
                 onTopicSearchChange={setTopicSearch}
+                onClearSelection={() => {
+                  setSubjectId('general');
+                  setTopic('');
+                  setExpandedSubjectId(null);
+                  setTopicSearch('');
+                }}
               />
             </div>
           </div>
