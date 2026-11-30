@@ -50,6 +50,7 @@ import {
   type LearningWikipediaArticle,
 } from '@/lib/learning/types';
 import LearningMindMap from './LearningMindMap';
+import LearningStudentLoader from './LearningStudentLoader';
 import LearningSubjectRadialSelector from './LearningSubjectRadialSelector';
 import { LearningRichText } from './LearningRichText';
 import { useEditorStore } from '@/store/editorStore';
@@ -938,12 +939,7 @@ function LessonDetails({
   const lesson = currentSession.lesson;
   const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
   if (!lesson) {
-    return (
-      <div className="flex items-start gap-3 rounded-[1.5rem_0.75rem_1.5rem_0.75rem] border border-[#eadfd5] bg-[#fffdfa] px-4 py-5 text-[14px] leading-6 text-[#62594f]">
-        <LoaderCircle size={17} className="mt-0.5 shrink-0 animate-spin text-[#b93832]" aria-hidden="true" />
-        A aula está sendo preparada. O plano e as atividades aparecerão aqui.
-      </div>
-    );
+    return <LearningStudentLoader />;
   }
   const doneSteps = new Set(currentSession.completedStepIds);
   const doneQuestions = new Set(currentSession.completedQuestionIds);
