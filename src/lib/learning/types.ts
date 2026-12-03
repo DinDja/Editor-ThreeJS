@@ -256,6 +256,25 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const cleanText = (value: unknown, fallback = '', max = 1800) =>
   typeof value === 'string' ? value.trim().slice(0, max) : fallback;
 
+const cleanExcerpt = (value: unknown, max: number) => {
+  if (typeof value !== 'string') return '';
+  const excerpt = value.trim();
+  const hasTruncationMarker = /(?:\.{3}|…)\s*$/.test(excerpt);
+  const normalized = excerpt.replace(/(?:\.{3}|…)\s*$/, '').trimEnd();
+  const candidate = normalized.slice(0, max);
+  const lastSentence = Array.from(candidate.matchAll(/[.!?](?:["'’”)}\]]+)?(?=\s|$)/g)).pop();
+  const sentenceBoundary = lastSentence?.index === undefined ? -1 : lastSentence.index + lastSentence[0].length;
+
+  if (hasTruncationMarker && normalized.length <= max) {
+    return sentenceBoundary > 0 ? candidate.slice(0, sentenceBoundary).trimEnd() : '';
+  }
+  if (normalized.length <= max) return normalized;
+
+  const paragraphBoundary = candidate.lastIndexOf('\n\n');
+  const boundary = Math.max(paragraphBoundary, sentenceBoundary);
+  return boundary > 0 ? candidate.slice(0, boundary).trimEnd() : '';
+};
+
 const cleanHttpUrl = (value: unknown, max = 700) => {
   const candidate = cleanText(value, '', max);
   try {
@@ -296,11 +315,11 @@ export const normalizeLearningResources = (value: unknown): LearningResource[] =
 
 const normalizeLearningWikipediaArticles = (value: unknown): LearningWikipediaArticle[] => {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 1).flatMap((item) => {
+  return value.slice(0, 3).flatMap((item) => {
     if (!isRecord(item)) return [];
     const title = cleanText(item.title, '', 180);
     const url = cleanHttpUrl(item.url);
-    const excerpt = cleanText(item.excerpt, '', 12000);
+    const excerpt = cleanExcerpt(item.excerpt, 14000);
     if (!title || !url || !excerpt) return [];
 
     const seenImageTitles = new Set<string>();

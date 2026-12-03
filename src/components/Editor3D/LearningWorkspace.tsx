@@ -38,6 +38,7 @@ import {
   type LearningLevel,
   type LearningMessage,
   type LearningProjectState,
+  type LearningResearch,
   type LearningResource,
   type LearningSourceArticle,
   type LearningSessionSummary,
@@ -739,15 +740,62 @@ function EducationalSourceCuration({ articles }: { articles: LearningSourceArtic
   );
 }
 
+function ResearchResourceCuration({
+  resources,
+  summarizedArticles,
+}: {
+  resources: LearningResource[];
+  summarizedArticles: Array<LearningWikipediaArticle | LearningSourceArticle>;
+}) {
+  const summarizedUrls = new Set(summarizedArticles.map((article) => article.url));
+  const resourcesToSummarize = resources.filter((resource) => {
+    const provider = resource.provider.toLocaleLowerCase('pt-BR');
+    return resource.kind !== 'search'
+      && !provider.includes('wikipedia')
+      && !provider.includes('youtube')
+      && !summarizedUrls.has(resource.url)
+      && resource.description.trim().length >= 45;
+  });
+  if (resourcesToSummarize.length === 0) return null;
+
+  return (
+    <section className="mt-5 border-t border-[#e8ded5] pt-4" aria-label="Resumos de outras fontes">
+      <header className="mb-3 flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[48%_52%_44%_56%] bg-[#f6e7e2] text-[#a33a33]"><Globe2 size={15} aria-hidden="true" /></span>
+        <div>
+          <h3 className="text-[13px] font-semibold text-[#302d29]">Outras fontes para estudar</h3>
+          <p className="text-[11px] leading-4 text-[#756d63]">Resumos dos resultados encontrados na pesquisa.</p>
+        </div>
+      </header>
+      <div className="grid gap-3">
+        {resourcesToSummarize.map((resource) => (
+          <article key={resource.url} className="min-w-0 rounded-[1.35rem_0.7rem_1.35rem_0.7rem] border border-[#ebe2d9] bg-[#fbf7f2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#a33a33]">{resource.provider}</span>
+              <a href={resource.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#a33a33] transition hover:text-[#7f2d27]">
+                Abrir fonte <ExternalLink size={11} />
+              </a>
+            </div>
+            <h3 className="mt-2 font-serif text-[16px] font-medium leading-5 text-[#302d29]">{resource.title}</h3>
+            <LearningRichText className="mt-2 text-[13px] leading-6 text-[#5c544b]">{resource.description}</LearningRichText>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function MessageBubble({
   message,
   wikipediaArticles,
   sourceArticles,
+  researchResources,
   messageRef,
 }: {
   message: LearningMessage;
   wikipediaArticles?: LearningWikipediaArticle[];
   sourceArticles?: LearningSourceArticle[];
+  researchResources?: LearningResource[];
   messageRef?: (element: HTMLElement | null) => void;
 }) {
   const isTeacher = message.role === 'teacher';
@@ -793,6 +841,12 @@ function MessageBubble({
         <LearningRichText className={isTeacher ? 'text-[14px] leading-7 text-[#484139]' : 'text-[14px] leading-6 text-[#51483f]'}>{message.content}</LearningRichText>
         {isTeacher && wikipediaArticles && <WikipediaCuration articles={wikipediaArticles} />}
         {isTeacher && sourceArticles && <EducationalSourceCuration articles={sourceArticles} />}
+        {isTeacher && researchResources && (
+          <ResearchResourceCuration
+            resources={researchResources}
+            summarizedArticles={[...(wikipediaArticles ?? []), ...(sourceArticles ?? [])]}
+          />
+        )}
         {assessment && (
           <div className={`mt-4 rounded-[1.25rem_0.65rem_1.25rem_0.65rem] border p-3.5 ${assessmentTone}`}>
             <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
@@ -913,6 +967,81 @@ function LearningResourceCard({
   );
 }
 
+function LearningResearchResults({
+  resources,
+  description,
+  query,
+}: {
+  resources: LearningResource[];
+  description: string;
+  query?: string;
+}) {
+  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
+  if (resources.length === 0) return null;
+
+  const selectedVideo = resources.find((resource) => resource.url === selectedVideoUrl) ?? null;
+  const selectedVideoId = selectedVideo ? extractYouTubeVideoId(selectedVideo.url) : null;
+  const resourceGroups = resources.reduce<Array<{ provider: string; resources: LearningResource[] }>>((groups, resource) => {
+    const provider = resource.provider.trim() || 'Outras fontes';
+    const existing = groups.find((group) => group.provider === provider);
+    if (existing) existing.resources.push(resource);
+    else groups.push({ provider, resources: [resource] });
+    return groups;
+  }, []).sort((left, right) => {
+    if (left.provider === 'YouTube') return -1;
+    if (right.provider === 'YouTube') return 1;
+    return left.provider.localeCompare(right.provider, 'pt-BR');
+  });
+
+  return (
+    <section className="border-t border-[#e8ded5] py-5 sm:py-6">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><Globe2 size={16} className="text-[#a33a33]" /> Materiais para continuar</h3>
+          <p className="mt-1 text-[12px] leading-5 text-[#756d63]">{description}</p>
+          {query && <p className="mt-1 text-[11px] text-[#756d63]">Busca: {query}</p>}
+        </div>
+        <span className="shrink-0 rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[11px] font-medium text-[#62594f]">{resources.length} fontes</span>
+      </div>
+
+      {selectedVideoId && selectedVideo && (
+        <div className="mb-4 overflow-hidden rounded-[1.65rem_0.8rem_1.65rem_0.8rem] border border-[#e8ded5] bg-[#fffdfa] shadow-[0_14px_32px_-26px_rgba(64,48,36,0.4)]">
+          <div className="aspect-video w-full bg-[#302a25]">
+            <iframe
+              key={selectedVideoId}
+              src={`https://www.youtube-nocookie.com/embed/${selectedVideoId}?rel=0&modestbranding=1`}
+              title={selectedVideo.title}
+              className="size-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <p className="min-w-0 truncate font-serif text-[14px] font-medium text-[#302d29]">{selectedVideo.title}</p>
+            <a href={selectedVideo.url} target="_blank" rel="noreferrer" className="shrink-0 text-[11px] font-semibold text-[#a33a33] underline-offset-2 hover:text-[#7f2d27] hover:underline">Abrir no YouTube</a>
+          </div>
+        </div>
+      )}
+
+      {resourceGroups.map((group, index) => (
+        <div key={group.provider} className={index > 0 ? 'mt-4' : ''}>
+          <p className={`mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] ${group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? 'text-[#a33a33]' : 'text-[#62594f]'}`}>{group.provider}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {group.resources.map((resource, resourceIndex) => (
+              <LearningResourceCard
+                key={`${resource.id}-${resource.url}-${resourceIndex}`}
+                resource={resource}
+                onPlayVideo={group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? (item) => setSelectedVideoUrl(item.url) : undefined}
+                isSelected={selectedVideoUrl === resource.url}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 
 
 function LessonDetails({
@@ -937,7 +1066,6 @@ function LessonDetails({
   currentSession: NonNullable<ReturnType<typeof useLearningStore.getState>['project']['currentSession']>;
 }) {
   const lesson = currentSession.lesson;
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
   if (!lesson) {
     return <LearningStudentLoader />;
   }
@@ -949,19 +1077,6 @@ function LessonDetails({
   const progressPercent = progressTotal > 0 ? Math.round((progressDone / progressTotal) * 100) : 0;
   const nextStepId = lesson.steps.find((step) => !doneSteps.has(step.id))?.id;
   const researchResources = lesson.resources ?? [];
-  const selectedVideo = researchResources.find((resource) => resource.url === selectedVideoUrl) ?? null;
-  const selectedVideoId = selectedVideo ? extractYouTubeVideoId(selectedVideo.url) : null;
-  const resourceGroups = researchResources.reduce<Array<{ provider: string; resources: LearningResource[] }>>((groups, resource) => {
-    const provider = resource.provider.trim() || 'Outras fontes';
-    const existing = groups.find((group) => group.provider === provider);
-    if (existing) existing.resources.push(resource);
-    else groups.push({ provider, resources: [resource] });
-    return groups;
-  }, []).sort((left, right) => {
-    if (left.provider === 'YouTube') return -1;
-    if (right.provider === 'YouTube') return 1;
-    return left.provider.localeCompare(right.provider, 'pt-BR');
-  });
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-[2rem_1rem_2rem_1rem] border border-[#e8ded5] bg-[#fffdfa] p-4 shadow-[0_18px_42px_-38px_rgba(64,48,36,0.4)] sm:p-5">
@@ -1028,52 +1143,10 @@ function LessonDetails({
         onNote={(nodeId, note) => useLearningStore.getState().setMindMapNote(nodeId, note)}
       />
 
-      {researchResources.length > 0 && (
-        <section className="border-t border-[#e8ded5] py-5 sm:py-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#302d29]"><Globe2 size={16} className="text-[#a33a33]" /> Materiais para continuar</h3>
-              <p className="mt-1 text-[12px] leading-5 text-[#756d63]">Pesquisados antes da aula e usados como apoio para montar esta explicação.</p>
-            </div>
-            <span className="shrink-0 rounded-full border border-[#e8ded5] bg-[#f8f3ed] px-2.5 py-1 text-[11px] font-medium text-[#62594f]">{researchResources.length} fontes</span>
-          </div>
-
-          {selectedVideoId && selectedVideo && (
-            <div className="mb-4 overflow-hidden rounded-[1.65rem_0.8rem_1.65rem_0.8rem] border border-[#e8ded5] bg-[#fffdfa] shadow-[0_14px_32px_-26px_rgba(64,48,36,0.4)]">
-              <div className="aspect-video w-full bg-[#302a25]">
-                <iframe
-                  key={selectedVideoId}
-                  src={`https://www.youtube-nocookie.com/embed/${selectedVideoId}?rel=0&modestbranding=1`}
-                  title={selectedVideo.title}
-                  className="size-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                <p className="min-w-0 truncate font-serif text-[14px] font-medium text-[#302d29]">{selectedVideo.title}</p>
-                <a href={selectedVideo.url} target="_blank" rel="noreferrer" className="shrink-0 text-[11px] font-semibold text-[#a33a33] underline-offset-2 hover:text-[#7f2d27] hover:underline">Abrir no YouTube</a>
-              </div>
-            </div>
-          )}
-
-          {resourceGroups.map((group, index) => (
-            <div key={group.provider} className={index > 0 ? 'mt-4' : ''}>
-                <p className={`mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] ${group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? 'text-[#a33a33]' : 'text-[#62594f]'}`}>{group.provider}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {group.resources.map((resource, resourceIndex) => (
-                  <LearningResourceCard
-                    key={`${resource.id}-${resource.url}-${resourceIndex}`}
-                    resource={resource}
-                    onPlayVideo={group.provider.toLocaleLowerCase('pt-BR').includes('youtube') ? (item) => setSelectedVideoUrl(item.url) : undefined}
-                    isSelected={selectedVideoUrl === resource.url}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
+      <LearningResearchResults
+        resources={researchResources}
+        description="Pesquisados antes da aula e usados como apoio para montar esta explicação."
+      />
 
       <section className="border-t border-[#e8ded5] py-5 sm:py-6">
         <div className="mb-3 flex items-end justify-between gap-3">
@@ -1346,6 +1419,7 @@ export default function LearningWorkspace() {
   const [isGeneratingModel, setIsGeneratingModel] = useState(false);
   const [busyQuestionId, setBusyQuestionId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [researchPreview, setResearchPreview] = useState<LearningResearch | null>(null);
   const [homeSessionId, setHomeSessionId] = useState<string | null>(null);
   const [preparedActionId, setPreparedActionId] = useState<string | null>(null);
   const [expandedSubjectId, setExpandedSubjectId] = useState<string | null>(null);
@@ -1494,6 +1568,7 @@ export default function LearningWorkspace() {
     setIsSending(true);
     setIsResearching(true);
     setError('');
+    setResearchPreview(null);
     try {
       const targetSession = create
         ? startSession({ subjectId: subject.id, subjectName: subject.name, topic: lessonTopic, level: lessonLevel })
@@ -1508,7 +1583,15 @@ export default function LearningWorkspace() {
         level: targetSession.level,
         scene: getSceneContext(),
       }, controller.signal);
-      if (!result.lesson) throw new Error('O Coru não conseguiu montar o plano da aula.');
+      if (!result.lesson) {
+        if (result.research) {
+          setResearchPreview(result.research);
+          setError(result.reply);
+          return;
+        }
+        throw new Error('O Coru não conseguiu montar o plano da aula.');
+      }
+      setResearchPreview(null);
       const wikipediaArticles = result.research?.wikipediaArticles
         ?? result.lesson.wikipediaArticles
         ?? targetSession.lesson?.wikipediaArticles;
@@ -1660,6 +1743,7 @@ export default function LearningWorkspace() {
     setTopicSearch('');
     setHomeSessionId(session?.id ?? null);
     setError('');
+    setResearchPreview(null);
   };
 
   const handleResumeRequest = () => {
@@ -1889,6 +1973,7 @@ export default function LearningWorkspace() {
                     messageRef={message.id === latestMessageId ? (element) => { latestMessageRef.current = element; } : undefined}
                     wikipediaArticles={message.id === firstTeacherMessageId ? session.lesson?.wikipediaArticles : undefined}
                     sourceArticles={message.id === firstTeacherMessageId ? session.lesson?.sourceArticles : undefined}
+                    researchResources={message.id === firstTeacherMessageId ? session.lesson?.resources : undefined}
                   />
                 ))}
                 {isSending && (
@@ -1899,6 +1984,20 @@ export default function LearningWorkspace() {
                     <span>{error}</span>
                     {session && !session.lesson && <button type="button" onClick={() => void requestLesson({ id: session.subjectId, name: session.subjectName }, session.topic, session.level, false)} className="ml-3 font-semibold underline underline-offset-2">Tentar novamente</button>}
                   </div>
+                )}
+                {researchPreview && (
+                  <MessageBubble
+                    key={`research-${session.id}`}
+                    message={{
+                      id: `research-${session.id}`,
+                      role: 'teacher',
+                      content: 'A busca encontrou estas fontes para o tema. Os trechos abaixo foram extraídos das páginas e não dependem da resposta da IA.',
+                      createdAt: researchPreview.searchedAt,
+                    }}
+                    wikipediaArticles={researchPreview.wikipediaArticles}
+                    sourceArticles={researchPreview.sourceArticles}
+                    researchResources={researchPreview.resources}
+                  />
                 )}
                 {project.messages.length === 0 && session.lesson && <p className="ml-12 max-w-xl text-[13px] leading-6 text-[#756d63]">Sua aula está pronta. Comece pela explicação ou escolha uma etapa no plano ao lado.</p>}
               </div>
@@ -1922,17 +2021,25 @@ export default function LearningWorkspace() {
               backgroundImage: 'linear-gradient(to right, transparent 35px, rgba(185, 56, 50, 0.12) 35px, rgba(185, 56, 50, 0.12) 36px, transparent 36px), repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(140, 120, 102, 0.12) 32px, transparent 33px)',
             }}
           >
-            <LessonDetails
-              onAskAssessment={(question) => void assessAnswer(question)}
-              busyQuestionId={busyQuestionId}
-              answers={answers}
-              setAnswer={(id, value) => setAnswers((previous) => ({ ...previous, [id]: value }))}
-              onPrepareAction={setPreparedActionId}
-              preparedActionId={preparedActionId}
-              onApplyAction={applyAction}
-              onCancelAction={() => setPreparedActionId(null)}
-              currentSession={session}
-            />
+            {researchPreview ? (
+              <LearningResearchResults
+                resources={researchPreview.resources}
+                description="Pesquisados antes da aula e mantidos disponíveis mesmo sem resposta da IA."
+                query={researchPreview.query}
+              />
+            ) : (
+              <LessonDetails
+                onAskAssessment={(question) => void assessAnswer(question)}
+                busyQuestionId={busyQuestionId}
+                answers={answers}
+                setAnswer={(id, value) => setAnswers((previous) => ({ ...previous, [id]: value }))}
+                onPrepareAction={setPreparedActionId}
+                preparedActionId={preparedActionId}
+                onApplyAction={applyAction}
+                onCancelAction={() => setPreparedActionId(null)}
+                currentSession={session}
+              />
+            )}
             {session.status === 'paused' && (
               <button type="button" onClick={handleResumeRequest} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#b93832] px-4 py-3 text-[13px] font-semibold text-white shadow-[0_10px_24px_-16px_rgba(126,41,34,0.72)] transition hover:bg-[#9e302b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#b93832]/20"><Play size={14} /> Retomar estudo</button>
             )}

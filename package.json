@@ -5,7 +5,8 @@
   "description": "Editor 3D Desktop — Next.js + Electron",
   "main": "electron/main.js",
   "scripts": {
-    "dev": "next dev",
+    "env:pull": "npx vercel env pull .env.local --environment=preview --scope dindjas-projects --project editor-three-js",
+    "dev": "npm run env:pull && next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

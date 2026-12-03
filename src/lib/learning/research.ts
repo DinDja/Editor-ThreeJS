@@ -14,18 +14,19 @@ const MAX_RESEARCH_RESPONSE_CHARS = 280_000;
 const MAX_WIKIPEDIA_PARSE_RESPONSE_CHARS = 480_000;
 const MAX_RESOURCES = 12;
 const RESEARCH_CACHE_TTL_MS = 10 * 60_000;
-const RESEARCH_CACHE_VERSION = 'v11-ranked-safe-html-extraction';
+const RESEARCH_CACHE_VERSION = 'v18-professional-wikipedia-excerpts';
 const MAX_WIKIPEDIA_IMAGES = 8;
 const MAX_WIKIPEDIA_IMAGE_CANDIDATES = 24;
 const MAX_WIKIPEDIA_IMAGE_BATCH_SIZE = 6;
 const MAX_WIKIPEDIA_IMAGE_RESPONSE_CHARS = 500_000;
-const MAX_WIKIPEDIA_EXCERPT_CHARS = 12_000;
+const MAX_WIKIPEDIA_EXCERPT_CHARS = 14_000;
 const MAX_SOURCE_ARTICLE_EXCERPT_CHARS = 2_400;
 const MAX_EDUCARE_SEARCH_RESPONSE_CHARS = 1_200_000;
 const MAX_SOURCE_PREVIEW_CANDIDATES = 3;
 const SOURCE_PREVIEW_CONCURRENCY = 2;
 const WIKIPEDIA_USER_AGENT = 'Editor-ThreeJS-Learning/1.0 (https://github.com/DinDja/Editor-ThreeJS)';
 const EDUCATIONAL_SOURCES = [
+  { id: 'brasil-escola', provider: 'Brasil Escola', domain: 'brasilescola.uol.com.br' },
   { id: 'educapes', provider: 'eduCAPES', domain: 'educapes.capes.gov.br' },
   { id: 'mec-red', provider: 'MEC RED', domain: 'plataformaintegrada.mec.gov.br' },
   { id: 'educare', provider: 'Educare Fiocruz', domain: 'educare.fiocruz.br' },
@@ -150,6 +151,10 @@ const RESEARCH_STOP_WORDS = new Set([
   'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'que', 'um', 'uma', 'uns', 'umas',
   'the', 'and', 'for', 'from', 'with', 'into', 'about',
 ]);
+const BROAD_EDUCATIONAL_QUERY_TERMS = new Set([
+  'aspectos', 'caracteristicas', 'conceito', 'conceitos', 'definicao', 'estudo', 'estudos', 'fundamentos',
+  'historia', 'importancia', 'introducao', 'teoria', 'teorias', 'tipos',
+]);
 
 const normalizeResearchText = (value: string) => decodeHtmlEntities(value)
   .normalize('NFD')
@@ -216,8 +221,16 @@ const mapWithConcurrency = async <T, R>(
 };
 
 const truncateAtNaturalBoundary = (value: string, maxLength: number) => {
-  if (value.length <= maxLength) return value.trim();
-  const candidate = value.slice(0, maxLength);
+  const hasTruncationMarker = /(?:\.{3}|…)\s*$/.test(value);
+  const normalized = value.trim().replace(/(?:\.{3}|…)\s*$/, '').trimEnd();
+  if (hasTruncationMarker && normalized.length <= maxLength) {
+    const lastSentence = Array.from(normalized.matchAll(/[.!?](?:["'’”)}\]]+)?(?=\s|$)/g)).pop();
+    return lastSentence?.index === undefined
+      ? ''
+      : normalized.slice(0, lastSentence.index + lastSentence[0].length).trimEnd();
+  }
+  if (normalized.length <= maxLength) return normalized;
+  const candidate = normalized.slice(0, maxLength);
   const incompleteImageMarker = candidate.lastIndexOf('[[WIKI_IMAGE:') > candidate.lastIndexOf(']]')
     ? candidate.lastIndexOf('[[WIKI_IMAGE:')
     : candidate.length;
@@ -225,11 +238,7 @@ const truncateAtNaturalBoundary = (value: string, maxLength: number) => {
   const lastSentence = Array.from(candidate.matchAll(/[.!?](?:["'’”)}\]]+)?(?=\s|$)/g)).pop();
   const sentenceBoundary = lastSentence?.index === undefined ? -1 : lastSentence.index + lastSentence[0].length;
   const naturalBoundary = Math.min(Math.max(paragraphBoundary, sentenceBoundary), incompleteImageMarker);
-  if (naturalBoundary >= maxLength * 0.55) return candidate.slice(0, naturalBoundary).trimEnd();
-
-  const wordBoundary = candidate.lastIndexOf(' ', incompleteImageMarker);
-  const clipped = candidate.slice(0, wordBoundary > 0 ? wordBoundary : incompleteImageMarker).trimEnd();
-  return clipped ? `${clipped}…` : '';
+  return naturalBoundary > 0 ? candidate.slice(0, naturalBoundary).trimEnd() : '';
 };
 
 const requestJson = async (
@@ -737,6 +746,7 @@ const wikiHtmlToMarkdown = (value: unknown, maxLength = MAX_WIKIPEDIA_EXCERPT_CH
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/?(?:p|div|section|article|blockquote|dl|dd|dt)\b[^>]*>/gi, '\n\n')
     .replace(/<[^>]+>/g, ''))
+    .replace(/(^|\n)[ \t]*-[ \t]*\n+(?=[ \t]*\S)/g, '$1- ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n[ \t]+/g, '\n')
     .replace(/[ \t]{2,}/g, ' ')
@@ -825,10 +835,10 @@ const curateWikipediaExcerpt = (html: string, query: string, articleTitle: strin
     chunks.push(excerpt);
     totalChars += excerpt.length + 2;
   }
-  return insertRepresentativeWikipediaImage(
-    truncateAtNaturalBoundary(chunks.join('\n\n'), MAX_WIKIPEDIA_EXCERPT_CHARS),
-    pageImage,
-  );
+  const excerpt = truncateAtNaturalBoundary(chunks.join('\n\n'), MAX_WIKIPEDIA_EXCERPT_CHARS)
+    .replace(/(?:^|\n\n)#{1,5}\s+[^\n]*$/, '')
+    .trimEnd();
+  return insertRepresentativeWikipediaImage(excerpt, pageImage);
 };
 
 const isWikipediaInterfaceImage = (title: string) =>
@@ -1006,18 +1016,20 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
     }];
   });
   if (candidates.length === 0) return { resources: [], articles: [] };
-  const primaryCandidate = candidates[0];
-  const fallbackArticles = [{
-    title: primaryCandidate.title,
-    url: primaryCandidate.resource.url,
-    excerpt: primaryCandidate.description,
-    images: [] as LearningWikipediaImage[],
-  }];
+  const topicTerms = wikipediaTopicTerms(query);
+  const articleCandidates = candidates
+    .filter((candidate) => matchingWikipediaTerms(candidate.title, topicTerms) > 0)
+    .sort((left, right) => matchingWikipediaTerms(right.title, topicTerms)
+      - matchingWikipediaTerms(left.title, topicTerms)
+      || left.rank - right.rank)
+    .slice(0, 3);
+  if (articleCandidates.length === 0) return { resources: [], articles: [] };
+  const primaryCandidate = articleCandidates[0];
 
   const pageUrl = new URL('https://pt.wikipedia.org/w/api.php');
   pageUrl.searchParams.set('action', 'query');
   pageUrl.searchParams.set('prop', 'extracts|pageimages');
-  pageUrl.searchParams.set('titles', primaryCandidate.title);
+  pageUrl.searchParams.set('titles', articleCandidates.map((candidate) => candidate.title).join('|'));
   pageUrl.searchParams.set('exchars', String(MAX_WIKIPEDIA_EXCERPT_CHARS + 2_000));
   pageUrl.searchParams.set('piprop', 'thumbnail|name');
   pageUrl.searchParams.set('pithumbsize', '800');
@@ -1029,10 +1041,10 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
   try {
     pagePayload = await requestJson(pageUrl, requestSignal, mediaWikiUserAgentHeaders);
   } catch {
-    return { resources: candidates.map((candidate) => candidate.resource), articles: fallbackArticles };
+    return { resources: articleCandidates.map((candidate) => candidate.resource), articles: [] };
   }
   if (!isRecord(pagePayload) || !isRecord(pagePayload.query) || !isRecord(pagePayload.query.pages)) {
-    return { resources: candidates.map((candidate) => candidate.resource), articles: fallbackArticles };
+    return { resources: articleCandidates.map((candidate) => candidate.resource), articles: [] };
   }
 
   const pagesByTitle = new Map(Object.values(pagePayload.query.pages).flatMap((page) => {
@@ -1040,7 +1052,7 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
     return [[wikipediaTitleKey(page.title), page] as const];
   }));
   const page = pagesByTitle.get(wikipediaTitleKey(primaryCandidate.title));
-  if (!isRecord(page)) return { resources: candidates.map((candidate) => candidate.resource), articles: fallbackArticles };
+  if (!isRecord(page)) return { resources: articleCandidates.map((candidate) => candidate.resource), articles: [] };
 
   const pageImage = text(page.pageimage, 180);
   const pageExcerpt = wikiHtmlToMarkdown(page.extract, MAX_WIKIPEDIA_EXCERPT_CHARS);
@@ -1053,7 +1065,10 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
   const curatedExcerpt = parsedArticleHtml
     ? curateWikipediaExcerpt(parsedArticleHtml, query, primaryCandidate.title, pageImage)
     : insertRepresentativeWikipediaImage(pageExcerpt, pageImage);
-  const excerpt = curatedExcerpt.length >= 100 ? curatedExcerpt : primaryCandidate.description;
+  const excerpt = curatedExcerpt.length >= 100 ? curatedExcerpt : pageExcerpt;
+  if (excerpt.length < 100) {
+    return { resources: articleCandidates.map((candidate) => candidate.resource), articles: [] };
+  }
   const inlineImageTitles = wikipediaImageTitlesInExcerpt(excerpt);
   const inlineImageKeys = new Set(inlineImageTitles.map(wikipediaTitleKey));
   const imageTitleByKey = new Map<string, string>();
@@ -1116,18 +1131,38 @@ const searchWikipedia = async (query: string, requestSignal?: AbortSignal): Prom
     });
   }
   const inlineImages = images.filter((image) => inlineImageKeys.has(wikipediaTitleKey(image.fileTitle)));
-  const articles = [{
+  const primaryArticle = {
     title: primaryCandidate.title,
     url: primaryCandidate.resource.url,
     excerpt,
     images: inlineImages,
-  }];
+  };
+  const relatedArticles = await Promise.all(articleCandidates.slice(1).map(async (candidate) => {
+    const relatedPage = pagesByTitle.get(wikipediaTitleKey(candidate.title));
+    if (!isRecord(relatedPage)) return null;
+    const relatedPageImage = text(relatedPage.pageimage, 180);
+    const relatedHtml = await fetchWikipediaArticleHtml(candidate.title, requestSignal);
+    const relatedExcerpt = (relatedHtml
+      ? curateWikipediaExcerpt(relatedHtml, query, candidate.title, relatedPageImage)
+      : wikiHtmlToMarkdown(relatedPage.extract, MAX_WIKIPEDIA_EXCERPT_CHARS))
+      .replace(/\[\[WIKI_IMAGE:[^\]]+\]\]/g, '')
+      .trim();
+    return relatedExcerpt.length >= 100
+      ? {
+          title: candidate.title,
+          url: candidate.resource.url,
+          excerpt: relatedExcerpt,
+          images: [] as LearningWikipediaImage[],
+        }
+      : null;
+  }));
+  const articles = [primaryArticle, ...relatedArticles.filter((article): article is NonNullable<typeof article> => article !== null)];
 
   const imageByArticleTitle = new Map(articles.flatMap((article) => {
     const thumbnailUrl = article.images[0]?.thumbnailUrl;
     return thumbnailUrl ? [[wikipediaTitleKey(article.title), thumbnailUrl] as const] : [];
   }));
-  const resources = candidates.map((candidate) => {
+  const resources = articleCandidates.map((candidate) => {
     const thumbnailUrl = imageByArticleTitle.get(wikipediaTitleKey(candidate.title));
     return thumbnailUrl ? { ...candidate.resource, thumbnailUrl } : candidate.resource;
   });
@@ -1372,6 +1407,63 @@ const searchEducationalSourceWithDuckDuckGo = (
 const sourcePageAttribute = (attributes: string, name: string) => {
   const match = attributes.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
   return decodeWikiEntities(match?.[1] ?? match?.[2] ?? match?.[3] ?? '');
+};
+
+const searchBrasilEscola = async (
+  query: string,
+  requestSignal?: AbortSignal,
+): Promise<EducationalSearchResult[]> => {
+  const searchTerms = queryTermsFor(query).slice(0, 3).reverse();
+  const searchTerm = async (term: string): Promise<EducationalSearchResult[]> => {
+    const url = new URL('https://brasilescola.uol.com.br/busca');
+    url.searchParams.set('q', term);
+    const signal = requestSignal
+      ? AbortSignal.any([requestSignal, AbortSignal.timeout(RESEARCH_TIMEOUT_MS)])
+      : AbortSignal.timeout(RESEARCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        signal,
+        cache: 'no-store',
+        headers: {
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7',
+          'User-Agent': WIKIPEDIA_USER_AGENT,
+        },
+      });
+      if (!response.ok || !response.headers.get('content-type')?.toLocaleLowerCase().includes('html')) return [];
+      const html = await readLimitedResponseText(response, 1_500_000);
+      return Array.from(html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi))
+        .flatMap((anchor): EducationalSearchResult[] => {
+          const href = sourcePageAttribute(anchor[1] ?? '', 'href');
+          const title = stripHtml(anchor[2] ?? '', 180);
+          if (!href || !title) return [];
+          try {
+            const resultUrl = new URL(href, url);
+            if (!isAllowedEducationalSourceUrl(resultUrl.toString(), 'brasilescola.uol.com.br')
+              || resultUrl.pathname === '/'
+              || /\/(?:busca|noticias|entrar|login|sobre|ajuda)(?:\/|$)/i.test(resultUrl.pathname)) return [];
+            return [{
+              title,
+              url: resultUrl.toString(),
+              description: '',
+            }];
+          } catch {
+            return [];
+          }
+        });
+    } catch (error) {
+      if (requestSignal?.aborted) throw error;
+      return [];
+    }
+  };
+
+  const resultGroups = await Promise.all(searchTerms.map(searchTerm));
+  const uniqueResults = new Map<string, EducationalSearchResult>();
+  for (const result of resultGroups.flat()) {
+    const canonicalUrl = canonicalResearchUrl(result.url);
+    if (canonicalUrl && !uniqueResults.has(canonicalUrl)) uniqueResults.set(canonicalUrl, result);
+  }
+  return Array.from(uniqueResults.values());
 };
 
 const searchEduCapes = async (query: string, requestSignal?: AbortSignal): Promise<EducationalSearchResult[]> => {
@@ -1662,30 +1754,41 @@ const searchEducationalSource = async (
   requestSignal?: AbortSignal,
 ) => {
   const topicQuery = query.split(':').slice(1).join(':').trim() || query;
+  const sourceQuery = source.id === 'brasil-escola' ? topicQuery : query;
   const queryTerms = queryTermsFor(topicQuery);
+  const relevanceTerms = source.id === 'brasil-escola'
+    ? queryTerms.filter((term) => !BROAD_EDUCATIONAL_QUERY_TERMS.has(term))
+    : queryTerms;
+  const effectiveRelevanceTerms = relevanceTerms.length > 0 ? relevanceTerms : queryTerms;
   const requiredMatches = source.id === 'educare'
-    ? Math.min(2, queryTerms.length)
-    : queryTerms.length >= 3 ? 2 : 1;
+    ? Math.min(2, effectiveRelevanceTerms.length)
+    : source.id === 'brasil-escola'
+      ? Math.min(2, effectiveRelevanceTerms.length)
+    : effectiveRelevanceTerms.length >= 3 ? 2 : 1;
   const searchTextMatchesQuery = (title: string, description = '') => {
-    if (queryTerms.length === 0) return source.id !== 'educare';
-    const matchedTerms = countMatchedQueryTerms(queryTerms, `${title} ${description}`);
-    const titleMatches = countMatchedQueryTerms(queryTerms, title);
+    if (effectiveRelevanceTerms.length === 0) return source.id !== 'educare' && source.id !== 'brasil-escola';
+    const matchedTerms = countMatchedQueryTerms(effectiveRelevanceTerms, `${title} ${description}`);
+    const titleMatches = countMatchedQueryTerms(effectiveRelevanceTerms, title);
+    if (source.id === 'brasil-escola' && !description.trim()) return titleMatches > 0;
+    const requiresTitleMatch = source.id === 'educare' || source.id === 'brasil-escola';
     return matchedTerms >= requiredMatches
-      && (source.id !== 'educare' || titleMatches > 0);
+      && (!requiresTitleMatch || titleMatches > 0);
   };
   let results: EducationalSearchResult[] = [];
-  if (source.id === 'educapes') {
+  if (source.id === 'brasil-escola') {
+    results = await searchBrasilEscola(sourceQuery, requestSignal);
+  } else if (source.id === 'educapes') {
     results = await searchEduCapes(query, requestSignal);
   } else if (source.id === 'educare') {
     results = await searchEducare(query, requestSignal);
   }
   if (!results.some((result) => searchTextMatchesQuery(result.title, result.description))) {
     const webSearchTask = process.env.BRAVE_SEARCH_API_KEY?.trim()
-      ? searchWeb(`${query} site:${source.domain}`, requestSignal, false)
+      ? searchWeb(`${sourceQuery} site:${source.domain}`, requestSignal, false)
       : Promise.resolve([] as LearningResource[]);
     const [webSearch, duckDuckGoSearch] = await Promise.allSettled([
       webSearchTask,
-      searchEducationalSourceWithDuckDuckGo(query, source.domain, requestSignal),
+      searchEducationalSourceWithDuckDuckGo(sourceQuery, source.domain, requestSignal),
     ]);
     const webResults = webSearch.status === 'fulfilled'
       ? webSearch.value
@@ -1739,8 +1842,8 @@ const searchEducationalSource = async (
       return path !== '/' && !/\/(?:entrar|login|sobre|ajuda|home|busca|search|resource\/search)\/?$/i.test(path);
     })
     .filter((result) => searchTextMatchesQuery(result.title, result.description))
-    .sort((left, right) => scoreSearchRelevance(queryTerms, right.title, right.description, topicQuery)
-      - scoreSearchRelevance(queryTerms, left.title, left.description, topicQuery))
+    .sort((left, right) => scoreSearchRelevance(effectiveRelevanceTerms, right.title, right.description, topicQuery)
+      - scoreSearchRelevance(effectiveRelevanceTerms, left.title, left.description, topicQuery))
     .slice(0, MAX_SOURCE_PREVIEW_CANDIDATES);
   const previews = await mapWithConcurrency(
     candidates,
@@ -1752,18 +1855,20 @@ const searchEducationalSource = async (
     const excerptCandidates = [preview?.excerpt, result.description]
       .filter((value): value is string => Boolean(value?.trim()))
       .map((value) => truncateAtNaturalBoundary(value, MAX_SOURCE_ARTICLE_EXCERPT_CHARS))
-      .sort((left, right) => scoreSearchRelevance(queryTerms, result.title, right, topicQuery)
-        - scoreSearchRelevance(queryTerms, result.title, left, topicQuery)
+      .sort((left, right) => scoreSearchRelevance(effectiveRelevanceTerms, result.title, right, topicQuery)
+        - scoreSearchRelevance(effectiveRelevanceTerms, result.title, left, topicQuery)
         || right.length - left.length);
     const excerpt = excerptCandidates[0] ?? '';
     const isGenericExcerpt = /^(?:recurso do portal relacionado|recurso educacional de .* relacionado|fonte externa relacionada)/i.test(excerpt.trim());
     const relevantExcerpt = isGenericExcerpt ? '' : excerpt;
-    const matchedTerms = countMatchedQueryTerms(queryTerms, `${result.title} ${relevantExcerpt}`);
-    const titleMatches = countMatchedQueryTerms(queryTerms, result.title);
-    if (queryTerms.length > 0 && matchedTerms < requiredMatches) return [];
-    if (source.id === 'educare' && (queryTerms.length === 0 || titleMatches === 0)) return [];
-    if (!excerpt || excerpt.trim().length < 80) return [];
-    const score = scoreSearchRelevance(queryTerms, result.title, relevantExcerpt, topicQuery);
+    const matchedTerms = countMatchedQueryTerms(effectiveRelevanceTerms, `${result.title} ${relevantExcerpt}`);
+    const titleMatches = countMatchedQueryTerms(effectiveRelevanceTerms, result.title);
+    if (effectiveRelevanceTerms.length > 0 && matchedTerms < requiredMatches) return [];
+    if ((source.id === 'educare' || source.id === 'brasil-escola')
+      && (effectiveRelevanceTerms.length === 0 || titleMatches === 0)) return [];
+    const minimumExcerptLength = source.id === 'brasil-escola' ? 45 : 80;
+    if (!excerpt || excerpt.trim().length < minimumExcerptLength) return [];
+    const score = scoreSearchRelevance(effectiveRelevanceTerms, result.title, relevantExcerpt, topicQuery);
     return [{ result, preview, excerpt, score }];
   }).sort((a, b) => b.score - a.score).slice(0, 2);
 

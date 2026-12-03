@@ -625,10 +625,16 @@ Instale as dependencias:
 npm install
 ```
 
-Inicie o servidor de desenvolvimento:
+Inicie o servidor de desenvolvimento usando as variaveis de ambiente da Vercel:
 
 ```bash
 npm run dev
+```
+
+O projeto usa o ambiente Preview da Vercel em desenvolvimento local e injeta as variaveis remotas automaticamente. Para baixar as variaveis publicas/nao secretas sem iniciar o servidor:
+
+```bash
+npm run env:pull
 ```
 
 Abra no navegador:

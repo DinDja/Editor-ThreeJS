@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAiText } from './richText.ts';
 import { isAvailableTeacherModelId } from './models.ts';
-import { normalizeLearningProject, normalizeTeacherResponse } from './types.ts';
+import { normalizeLearningProject, normalizeLearningResearch, normalizeTeacherResponse } from './types.ts';
 
 test('teacher model availability excludes Google models from the active pool', () => {
   assert.equal(isAvailableTeacherModelId('gemini/gemini-2.5-flash'), false);
@@ -121,6 +121,33 @@ test('teacher lesson keeps safe researched resources for the lesson cards', () =
 
   assert.equal(response.research?.resources.length, 1);
   assert.equal(response.lesson?.resources?.[0].provider, 'YouTube');
+});
+
+test('learning research keeps multiple Wikipedia article excerpts', () => {
+  const longExcerpt = `${'Conceito completo. '.repeat(900)}Frase interrompida`;
+  const research = normalizeLearningResearch({
+    query: 'Geografia: Placas tectônicas e terremotos',
+    resources: [],
+    wikipediaArticles: Array.from({ length: 4 }, (_, index) => ({
+      title: `Artigo ${index + 1}`,
+      url: `https://pt.wikipedia.org/wiki/Artigo_${index + 1}`,
+      excerpt: index === 0 ? longExcerpt : `Trecho completo do artigo ${index + 1}.`,
+      images: [],
+    })),
+    sourceArticles: [{
+      provider: 'Brasil Escola',
+      title: 'Artigo relacionado',
+      url: 'https://brasilescola.uol.com.br/geografia/artigo-relacionado.htm',
+      excerpt: 'Trecho completo. Esta frase foi interrompida...',
+      images: [],
+    }],
+  });
+
+  assert.equal(research?.wikipediaArticles?.length, 3);
+  assert.ok((research?.wikipediaArticles?.[0].excerpt.length ?? 14000) < 14000);
+  assert.match(research?.wikipediaArticles?.[0].excerpt ?? '', /completo\.$/);
+  assert.equal(research?.sourceArticles?.[0].excerpt, 'Trecho completo.');
+  assert.equal(research?.wikipediaArticles?.[2].title, 'Artigo 3');
 });
 
 test('teacher mind map normalizes memory-oriented node kinds', () => {

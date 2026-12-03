@@ -777,6 +777,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let research: LearningResearch | undefined;
   try {
     const contentLength = Number(request.headers.get('content-length'));
     if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
@@ -799,7 +800,7 @@ export async function POST(request: NextRequest) {
     const researchQuery = input.mode === 'chat' && asksForMoreVideos(input.prompt)
       ? `${input.topic} vídeos complementares`
       : input.topic;
-    const research = shouldSearch
+    research = shouldSearch
       ? await researchLearningTopic(researchQuery, input.subjectName, request.signal).catch((error: unknown) => {
           if (request.signal.aborted) throw error;
           const failureName = error instanceof Error ? error.name : 'unknown_error';
@@ -814,11 +815,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A solicitação excede o limite permitido.' }, { status: 413 });
     }
     if (request.signal.aborted) return new NextResponse(null, { status: 499 });
+    const isLocalResearchRequest = Boolean(
+      research && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(request.nextUrl.hostname),
+    );
+    const researchOnlyResponse = (message: string) => NextResponse.json({
+      reply: `${message} Os dados da pesquisa foram preservados abaixo.`,
+      research,
+    }, { headers: { 'Cache-Control': 'no-store' } });
     if (error instanceof Error && error.message === 'ZAI_API_NOT_CONFIGURED') {
-      return NextResponse.json({ error: 'Configure ZAI_API_KEY no servidor para usar os modelos GLM da Z.AI.' }, { status: 503 });
+      const message = 'Configure ZAI_API_KEY no servidor para usar os modelos GLM da Z.AI.';
+      return isLocalResearchRequest
+        ? researchOnlyResponse(message)
+        : NextResponse.json({ error: message }, { status: 503 });
     }
     if (error instanceof Error && error.message === 'NVIDIA_NIM_NOT_CONFIGURED') {
-      return NextResponse.json({ error: 'Configure NVIDIA_NIM_API_KEY no servidor para ativar o Coru.' }, { status: 503 });
+      const message = 'Configure NVIDIA_NIM_API_KEY no servidor para ativar o Coru.';
+      return isLocalResearchRequest
+        ? researchOnlyResponse(message)
+        : NextResponse.json({ error: message }, { status: 503 });
     }
     const teacherCode = error instanceof Error && 'teacherCode' in error && typeof error.teacherCode === 'string'
       ? error.teacherCode
@@ -835,6 +849,7 @@ export async function POST(request: NextRequest) {
       : teacherCode === 'provider_failover_exhausted'
         ? 'Os provedores configurados estão instáveis (timeout ou limite de requisições). Tente novamente em instantes ou configure outro provedor.'
       : 'O Coru não conseguiu responder agora. Tente novamente em instantes.';
+    if (isLocalResearchRequest) return researchOnlyResponse(message);
     return NextResponse.json({
       error: message,
       debugCode: teacherCode,
