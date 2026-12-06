@@ -1,0 +1,4920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Caderno de Potências · EJA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           01. SISTEMA VISUAL: TIPOGRAFIA SUÍÇA + BRAUN ET66 + MIDORI MD
+           Hierarquia por escala, respiro e fios de 1px — sem caixas excessivas,
+           sem border-left decorativo e sem sombras neo-brutalistas.
+           ============================================================ */
+        :root {
+            --paper: #F6F3EC;
+            --surface: #FCFBF8;
+            --surface-soft: #EFECE3;
+            --lcd-bg: #E6E4DA;
+            --ink: #181715;
+            --ink-soft: #4A4740;
+            --ink-muted: #767166;
+            --hairline: #DED8CC;
+            --hairline-strong: #C5BEB0;
+
+            --terracota: #B94122;
+            --terracota-tint: #F4E7E2;
+            --anil: #1B526E;
+            --anil-tint: #E4EEF3;
+            --mata: #256143;
+            --mata-tint: #E4EFE9;
+            --ocre: #9A6612;
+            --ocre-tint: #F5ECD9;
+
+            --accent: var(--terracota);
+            --accent-tint: var(--terracota-tint);
+            --on-accent: #FCFBF8;
+
+            --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+            --font-body: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+            --r-xs: 4px;
+            --r-sm: 8px;
+            --r-md: 12px;
+            --r-pill: 999px;
+            --bottom-nav-h: 64px;
+        }
+
+        [data-op="div"] {
+            --accent: var(--anil);
+            --accent-tint: var(--anil-tint);
+        }
+
+        /* ============================================================
+           02. MODO ALTO CONTRASTE
+           ============================================================ */
+        body.high-contrast {
+            --paper: #080808;
+            --surface: #121212;
+            --surface-soft: #1C1C1C;
+            --lcd-bg: #1A1A1A;
+            --ink: #FFFFFF;
+            --ink-soft: #EAEAEA;
+            --ink-muted: #C8C8C8;
+            --hairline: #525252;
+            --hairline-strong: #FFFFFF;
+
+            --terracota: #FFD400;
+            --terracota-tint: #262200;
+            --anil: #FFD400;
+            --anil-tint: #262200;
+            --mata: #7CE39B;
+            --mata-tint: #102618;
+            --ocre: #FFD400;
+            --ocre-tint: #262200;
+
+            --accent: #FFD400;
+            --accent-tint: #262200;
+            --on-accent: #080808;
+        }
+
+        body.high-contrast [data-op="div"] {
+            --accent: #FFD400;
+            --accent-tint: #262200;
+        }
+
+        /* ============================================================
+           03. RESET E BASE MOBILE-FIRST
+           ============================================================ */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            background-color: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-body);
+            line-height: 1.55;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 18px);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 64px;
+            }
+        }
+
+        button, input {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            touch-action: manipulation;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        summary:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ============================================================
+           04. POSICIONAMENTO DO WIDGET VLIBRAS (UNITY)
+           ============================================================ */
+        div[vw] {
+            z-index: 45 !important;
+            bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 14px) !important;
+            top: auto !important;
+            transform: none !important;
+        }
+
+        @media (min-width: 768px) {
+            div[vw] {
+                bottom: 24px !important;
+            }
+        }
+
+        /* ============================================================
+           05. GRADE SUÍÇA E TIPOGRAFIA
+           ============================================================ */
+        .wrap {
+            width: 100%;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 0 18px;
+        }
+
+        @media (min-width: 768px) {
+            .wrap {
+                padding: 0 32px;
+            }
+        }
+
+        main.wrap {
+            flex: 1;
+            padding-top: 22px;
+        }
+
+        @media (min-width: 768px) {
+            main.wrap {
+                padding-top: 34px;
+            }
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--hairline);
+        }
+
+        .h-display {
+            margin: 0;
+            font-family: var(--font-display);
+            font-weight: 500;
+            font-size: clamp(1.55rem, 4.5vw, 2.05rem);
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+        }
+
+        .h-sub {
+            margin: 0;
+            font-family: var(--font-display);
+            font-weight: 500;
+            font-size: 1.12rem;
+            line-height: 1.25;
+            letter-spacing: -0.015em;
+        }
+
+        .label-meta {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--ink-muted);
+        }
+
+        .muted {
+            color: var(--ink-muted);
+            font-size: 0.94rem;
+            margin: 0;
+        }
+
+        .stack-lg > * + * { margin-top: 28px; }
+        .stack-md > * + * { margin-top: 20px; }
+        .stack-sm > * + * { margin-top: 10px; }
+
+        /* Superfície tonal serena (sem borda pesada) */
+        .sheet {
+            background-color: var(--surface);
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-md);
+            padding: 18px;
+        }
+
+        .sheet-framed {
+            background-color: var(--surface);
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-md);
+            padding: 20px;
+        }
+
+        .row-between {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .row-gap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ============================================================
+           06. CABEÇALHO SERENO E FAIXA UTILITÁRIA LIMPA
+           ============================================================ */
+        .masthead {
+            background-color: rgba(246, 243, 236, 0.94);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--hairline);
+            position: sticky;
+            top: 0;
+            z-index: 35;
+        }
+
+        body.high-contrast .masthead {
+            background-color: var(--paper);
+            backdrop-filter: none;
+        }
+
+        .masthead-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 0 8px;
+        }
+
+        .brand-lockup {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-name {
+            margin: 0;
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .brand-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: var(--ink-muted);
+            text-transform: uppercase;
+        }
+
+        /* Navegação desktop com indicador tipográfico limpo */
+        .desktop-nav {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .desktop-nav {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+        }
+
+        .desktop-tab {
+            position: relative;
+            min-height: 40px;
+            padding: 0 14px;
+            border-radius: var(--r-pill);
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--ink-muted);
+            transition: color 0.14s ease, background-color 0.14s ease;
+        }
+
+        .desktop-tab:hover {
+            color: var(--ink);
+            background-color: var(--surface-soft);
+        }
+
+        .desktop-tab.active {
+            color: var(--surface);
+            background-color: var(--ink);
+        }
+
+        body.high-contrast .desktop-tab.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+        }
+
+        /* Barra utilitária sem caixas pesadas — separadores sutis */
+        .util-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 0 8px;
+            border-top: 1px solid var(--hairline);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .util-bar::-webkit-scrollbar { display: none; }
+
+        .util-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 44px;
+            min-width: 44px;
+            padding: 0 10px;
+            border-radius: var(--r-pill);
+            background-color: transparent;
+            color: var(--ink-soft);
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .util-btn:hover {
+            background-color: var(--surface-soft);
+            color: var(--ink);
+        }
+
+        .util-btn.active {
+            background-color: var(--ink);
+            color: var(--surface);
+        }
+
+        body.high-contrast .util-btn.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+        }
+
+        .util-btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .util-sep {
+            width: 1px;
+            height: 16px;
+            background-color: var(--hairline);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        .font-indicator {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+            padding: 0 2px;
+            flex-shrink: 0;
+        }
+
+        .libras-notice {
+            background-color: var(--anil-tint);
+            border-top: 1px solid var(--hairline);
+            padding: 10px 0;
+            font-size: 0.88rem;
+            color: var(--ink);
+        }
+
+        .libras-notice-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* ============================================================
+           07. NAVEGAÇÃO INFERIOR FIXA (CELULAR)
+           ============================================================ */
+        .bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 40;
+            background-color: rgba(252, 251, 248, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid var(--hairline);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        body.high-contrast .bottom-nav {
+            background-color: var(--surface);
+            backdrop-filter: none;
+        }
+
+        @media (min-width: 768px) {
+            .bottom-nav {
+                display: none;
+            }
+        }
+
+        .bottom-tab {
+            position: relative;
+            min-height: var(--bottom-nav-h);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+        }
+
+        .bottom-tab svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .bottom-tab.active {
+            color: var(--ink);
+        }
+
+        .bottom-tab.active::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background-color: var(--accent);
+        }
+
+        /* ============================================================
+           08. CONTROLES TÁTEIS (DIETER RAMS — SEM SOMBRA DESLOCADA)
+           ============================================================ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 44px;
+            padding: 0 18px;
+            border-radius: var(--r-pill);
+            font-weight: 700;
+            font-size: 0.92rem;
+            border: 1px solid var(--hairline-strong);
+            background-color: var(--surface);
+            color: var(--ink);
+            transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--surface-soft);
+            border-color: var(--ink);
+        }
+
+        .btn:active {
+            transform: scale(0.985);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            border-color: transparent;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent);
+            border-color: transparent;
+            filter: brightness(0.92);
+        }
+
+        .btn-ink {
+            background-color: var(--ink);
+            color: var(--surface);
+            border-color: transparent;
+        }
+
+        .btn-ink:hover {
+            background-color: var(--ink-soft);
+            border-color: transparent;
+        }
+
+        body.high-contrast .btn-ink {
+            background-color: var(--accent);
+            color: var(--on-accent);
+        }
+
+        .btn-subtle {
+            border-color: var(--hairline);
+            background-color: transparent;
+            color: var(--ink-soft);
+        }
+
+        .btn-subtle:hover {
+            background-color: var(--surface-soft);
+            color: var(--ink);
+            border-color: var(--hairline-strong);
+        }
+
+        .btn-block {
+            width: 100%;
+            min-height: 52px;
+            font-size: 1rem;
+        }
+
+        .btn-icon {
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: var(--r-pill);
+            background-color: var(--surface-soft);
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            transition: background-color 0.12s ease;
+        }
+
+        .btn-icon:hover {
+            background-color: var(--hairline);
+        }
+
+        .btn-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        /* ============================================================
+           09. SELETOR SEGMENTADO E FAIXA 1–10
+           ============================================================ */
+        .seg-switch {
+            display: inline-grid;
+            grid-template-columns: repeat(2, 1fr);
+            width: 100%;
+            padding: 4px;
+            border-radius: var(--r-pill);
+            background-color: var(--surface-soft);
+            border: 1px solid var(--hairline);
+        }
+
+        .seg-switch.cols-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .seg-btn {
+            min-height: 42px;
+            padding: 6px 12px;
+            border-radius: var(--r-pill);
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--ink-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .seg-btn:hover:not(.active) {
+            color: var(--ink);
+        }
+
+        .seg-btn.active {
+            background-color: var(--surface);
+            color: var(--ink);
+            box-shadow: 0 1px 2px rgba(24, 23, 21, 0.08);
+        }
+
+        body.high-contrast .seg-btn.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            box-shadow: none;
+        }
+
+        /* Faixa horizontal 1-10 com scroll-snap */
+        .num-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            padding: 2px 0 6px;
+            scrollbar-width: none;
+        }
+        .num-strip::-webkit-scrollbar { display: none; }
+
+        @media (min-width: 640px) {
+            .num-strip {
+                display: grid;
+                grid-template-columns: repeat(10, 1fr);
+                overflow-x: visible;
+                padding: 0;
+            }
+        }
+
+        .num-chip {
+            flex: 0 0 50px;
+            min-height: 46px;
+            scroll-snap-align: start;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--hairline);
+            background-color: var(--surface);
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.08rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-soft);
+            transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .num-chip:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+        }
+
+        .num-chip.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            border-color: var(--accent);
+        }
+
+        .num-grid-10 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        @media (min-width: 640px) {
+            .num-grid-10 {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+
+        .num-grid-10 .num-chip {
+            flex: none;
+            width: 100%;
+        }
+
+        /* ============================================================
+           10. ABA ESTUDAR — CADERNO DE REFERÊNCIA SUÍÇO (SEM BORDER-LEFT)
+           ============================================================ */
+        .strategy-strip {
+            padding: 14px 0;
+            border-top: 1px solid var(--hairline);
+            border-bottom: 1px solid var(--hairline);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .study-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 860px) {
+            .study-layout {
+                grid-template-columns: 0.92fr 1.08fr;
+                align-items: start;
+                gap: 32px;
+            }
+            .study-sticky {
+                position: sticky;
+                top: 122px;
+            }
+        }
+
+        /* Lista de contas em estilo tabela editorial */
+        .facts-grid {
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid var(--hairline);
+        }
+
+        .fact-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--hairline);
+            border-radius: 0;
+            background-color: transparent;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+
+        .fact-item:hover {
+            background-color: var(--surface-soft);
+        }
+
+        /* Seleção limpa por superfície tonal + ponto indicador (zero border-left) */
+        .fact-item.selected {
+            background-color: var(--accent-tint);
+            border-radius: var(--r-sm);
+            border-bottom-color: transparent;
+        }
+
+        .fact-eq {
+            font-family: var(--font-display);
+            font-weight: 500;
+            font-size: 1.28rem;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fact-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: transparent;
+            flex-shrink: 0;
+        }
+
+        .fact-item.selected .fact-dot {
+            background-color: var(--accent);
+        }
+
+        .fact-res {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .fact-mask {
+            display: inline-block;
+            min-width: 32px;
+            text-align: center;
+            border-bottom: 1.5px solid var(--ink-muted);
+            color: var(--ink-muted);
+            font-size: 1rem;
+        }
+
+        .explain-big-eq {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: clamp(2rem, 6vw, 2.5rem);
+            line-height: 1.08;
+            letter-spacing: -0.025em;
+            font-variant-numeric: tabular-nums;
+            margin: 6px 0 0;
+        }
+
+        .explain-block {
+            padding: 14px 0;
+            border-top: 1px solid var(--hairline);
+        }
+
+        .explain-block:first-child {
+            border-top: none;
+            padding-top: 4px;
+        }
+
+        .explain-block p {
+            margin: 5px 0 0;
+            font-size: 0.96rem;
+            color: var(--ink-soft);
+        }
+
+        .explain-block strong {
+            color: var(--ink);
+        }
+
+        /* Visualização geométrica */
+        .dot-matrix {
+            display: inline-grid;
+            gap: 5px;
+            padding: 12px;
+            background-color: var(--paper);
+            border-radius: var(--r-sm);
+            margin-top: 10px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .dot-pt {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--accent);
+        }
+
+        .dot-pt.rem {
+            background-color: var(--ocre);
+            border-radius: 2px;
+        }
+
+        .groups-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .group-card {
+            background-color: var(--paper);
+            border-radius: var(--r-sm);
+            padding: 8px 10px;
+            min-width: 72px;
+            flex: 1 1 78px;
+            max-width: 132px;
+        }
+
+        .group-card.rem-card {
+            background-color: var(--ocre-tint);
+        }
+
+        .group-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 6px;
+        }
+
+        .group-dots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+
+        /* Seções retráteis por fio fino (sem caixas pesadas) */
+        details.editorial-drawer {
+            border-top: 1px solid var(--hairline);
+            border-bottom: 1px solid var(--hairline);
+        }
+
+        details.editorial-drawer + details.editorial-drawer {
+            border-top: none;
+            margin-top: 0;
+        }
+
+        details.editorial-drawer summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 16px 4px;
+            font-family: var(--font-display);
+            font-weight: 500;
+            font-size: 1.08rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 52px;
+        }
+
+        details.editorial-drawer summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .drawer-chev {
+            width: 18px;
+            height: 18px;
+            color: var(--ink-muted);
+            transition: transform 0.18s ease;
+            flex-shrink: 0;
+        }
+
+        details.editorial-drawer[open] .drawer-chev {
+            transform: rotate(180deg);
+            color: var(--ink);
+        }
+
+        .drawer-body {
+            padding: 4px 4px 20px;
+        }
+
+        /* Tabela 10x10 */
+        .matrix-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .matrix-11 {
+            min-width: 340px;
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            gap: 3px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .m-head {
+            padding: 6px 2px;
+            text-align: center;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+        }
+
+        .m-corner {
+            color: var(--ink);
+            font-family: var(--font-display);
+        }
+
+        .m-cell {
+            min-height: 34px;
+            padding: 4px 2px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background-color: var(--surface);
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-xs);
+            transition: background-color 0.1s ease, color 0.1s ease;
+        }
+
+        .m-cell:hover {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            border-color: var(--accent);
+        }
+
+        /* Laboratório de Resto */
+        .lab-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        @media (min-width: 560px) {
+            .lab-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .lab-grid.single {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .stepper-btn {
+            width: 44px;
+            height: 44px;
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-pill);
+            background-color: var(--surface);
+            font-size: 1.2rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .stepper-btn:hover {
+            border-color: var(--ink);
+            background-color: var(--surface-soft);
+        }
+
+        .stepper-val {
+            width: 100%;
+            min-height: 44px;
+            text-align: center;
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 600;
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-sm);
+            background-color: var(--surface);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .lab-readout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .readout-box {
+            padding: 12px 14px;
+            border-radius: var(--r-sm);
+            background-color: var(--surface);
+            border: 1px solid var(--hairline);
+        }
+
+        .readout-val {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+
+        /* ============================================================
+           11. ABA PRATICAR — INSTRUMENTO BRAUN ET66
+           ============================================================ */
+        .check-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 600px) {
+            .check-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Toggle tátil limpo (sem caixinha de checkbox artificial) */
+        .check-tile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-sm);
+            background-color: var(--surface);
+            text-align: left;
+            width: 100%;
+            min-height: 58px;
+            transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .check-tile:hover {
+            border-color: var(--hairline-strong);
+        }
+
+        .check-tile.active {
+            border-color: var(--accent);
+            background-color: var(--accent-tint);
+        }
+
+        /* Indicador de estado estilo LED/ponto Braun */
+        .state-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1.5px solid var(--hairline-strong);
+            background-color: transparent;
+            flex-shrink: 0;
+            transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .check-tile.active .state-dot {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* Sessão ativa */
+        .practice-shell {
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .round-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .progress-rule {
+            width: 100%;
+            height: 3px;
+            background-color: var(--hairline);
+            border-radius: var(--r-pill);
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-rule-fill {
+            height: 100%;
+            background-color: var(--accent);
+            transition: width 0.28s ease;
+        }
+
+        /* Palco da questão — sereno, sem border-left e sem contorno grosso */
+        .q-stage {
+            background-color: var(--surface);
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-md);
+            padding: 18px 16px 16px;
+            margin-top: 14px;
+            transition: border-color 0.2s ease;
+        }
+
+        .q-stage.is-correct {
+            border-color: var(--mata);
+        }
+
+        .q-stage.is-wrong {
+            border-color: var(--ocre);
+        }
+
+        .q-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .q-tag {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+        }
+
+        .q-retry-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ocre);
+            background-color: var(--ocre-tint);
+            border-radius: var(--r-pill);
+            padding: 2px 8px;
+        }
+
+        .q-story {
+            margin: 0 0 8px;
+            font-size: 1.02rem;
+            line-height: 1.5;
+            color: var(--ink-soft);
+        }
+
+        .q-equation {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: clamp(2rem, 8vw, 2.75rem);
+            line-height: 1.1;
+            letter-spacing: -0.025em;
+            text-align: center;
+            margin: 10px 0 16px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .q-equation.is-question {
+            font-size: clamp(1.2rem, 4.5vw, 1.48rem);
+            font-weight: 500;
+            text-align: left;
+            margin: 4px 0 14px;
+        }
+
+        /* Dica tonal limpa (zero border-left) */
+        .hint-panel {
+            background-color: var(--ocre-tint);
+            border-radius: var(--r-sm);
+            padding: 10px 12px;
+            font-size: 0.92rem;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        /* Visor LCD fosco inspirado na Braun ET66 */
+        .calc-display-wrap {
+            margin-bottom: 12px;
+        }
+
+        .calc-display {
+            width: 100%;
+            min-height: 58px;
+            padding: 10px 16px;
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-sm);
+            background-color: var(--lcd-bg);
+            box-shadow: inset 0 1px 3px rgba(24, 23, 21, 0.08);
+            font-family: var(--font-display);
+            font-size: 1.9rem;
+            font-weight: 600;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink);
+        }
+
+        .calc-dual {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .dual-field {
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-sm);
+            background-color: var(--lcd-bg);
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background-color 0.14s ease;
+        }
+
+        .dual-field.focused {
+            border-color: var(--accent);
+            background-color: var(--surface);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .dual-field input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: var(--font-display);
+            font-size: 1.65rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            padding: 2px 0 0;
+            outline: none;
+        }
+
+        /* Teclado físico inspirado no Braun ET66 (corpo neutro + teclas táteis) */
+        .braun-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background-color: var(--surface-soft);
+            border-radius: var(--r-md);
+            padding: 10px;
+        }
+
+        .pad-key {
+            min-height: 52px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--hairline);
+            background-color: var(--surface);
+            box-shadow: 0 1px 0 var(--hairline-strong);
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink);
+            transition: transform 0.06s ease, background-color 0.1s ease;
+        }
+
+        .pad-key:hover {
+            background-color: var(--paper);
+        }
+
+        .pad-key:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+
+        .pad-key.key-del {
+            font-family: var(--font-body);
+            font-size: 0.88rem;
+            font-weight: 700;
+            background-color: var(--paper);
+            color: var(--ink-soft);
+        }
+
+        .pad-key.key-ok {
+            font-family: var(--font-body);
+            font-size: 0.92rem;
+            font-weight: 700;
+            background-color: var(--accent);
+            border-color: transparent;
+            box-shadow: 0 1px 0 rgba(24, 23, 21, 0.25);
+            color: var(--on-accent);
+        }
+
+        .pad-key.key-ok:hover {
+            background-color: var(--accent);
+            filter: brightness(0.93);
+        }
+
+        /* Opções de Estimativa */
+        .est-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 480px) {
+            .est-options.cols-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .est-options.cols-3 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .est-btn {
+            min-height: 54px;
+            padding: 12px 16px;
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-sm);
+            background-color: var(--paper);
+            font-weight: 700;
+            font-size: 1.02rem;
+            transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+        }
+
+        .est-btn:hover:not(:disabled) {
+            background-color: var(--surface-soft);
+            border-color: var(--ink);
+        }
+
+        .est-btn:active:not(:disabled) {
+            transform: scale(0.985);
+        }
+
+        .est-btn.picked-ok {
+            background-color: var(--mata);
+            border-color: var(--mata);
+            color: #FCFBF8;
+        }
+
+        .est-btn.picked-err {
+            background-color: var(--ocre-tint);
+            border-color: var(--ocre);
+        }
+
+        .est-btn.reveal-ok {
+            background-color: var(--mata-tint);
+            border-color: var(--mata);
+            color: var(--mata);
+        }
+
+        .feedback-strip {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: var(--r-sm);
+        }
+
+        .feedback-strip.ok {
+            background-color: var(--mata-tint);
+        }
+
+        .feedback-strip.err {
+            background-color: var(--ocre-tint);
+        }
+
+        /* ============================================================
+           12. ABA PROGRESSO — GRADE ANALÍTICA LIMPA
+           ============================================================ */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            border-top: 1px solid var(--hairline);
+            border-bottom: 1px solid var(--hairline);
+        }
+
+        @media (min-width: 640px) {
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .kpi-cell {
+            padding: 16px 4px;
+            border-bottom: 1px solid var(--hairline);
+        }
+
+        .kpi-cell:last-child {
+            border-bottom: none;
+        }
+
+        @media (min-width: 640px) {
+            .kpi-cell {
+                padding: 18px 20px;
+                border-bottom: none;
+                border-right: 1px solid var(--hairline);
+            }
+            .kpi-cell:first-child { padding-left: 0; }
+            .kpi-cell:last-child { border-right: none; padding-right: 0; }
+        }
+
+        .kpi-val {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 2.15rem;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            margin-top: 6px;
+        }
+
+        .goal-btn {
+            min-height: 32px;
+            min-width: 36px;
+            padding: 0 8px;
+            border-radius: var(--r-pill);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--ink-muted);
+            background-color: var(--surface-soft);
+        }
+
+        .goal-btn.active {
+            background-color: var(--ink);
+            color: var(--surface);
+        }
+
+        body.high-contrast .goal-btn.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+        }
+
+        .bars-2col {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px 28px;
+        }
+
+        @media (min-width: 680px) {
+            .bars-2col {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .bar-row {
+            padding: 4px 0;
+        }
+
+        .bar-track {
+            height: 5px;
+            border-radius: var(--r-pill);
+            background-color: var(--surface-soft);
+            margin-top: 7px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: var(--r-pill);
+            background-color: var(--accent);
+        }
+
+        .bar-fill.done {
+            background-color: var(--mata);
+        }
+
+        .reforco-chip {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: var(--r-pill);
+            background-color: var(--ocre-tint);
+            color: var(--ink);
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.94rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Matriz 10x10 de densidade de tinta */
+        .ink-cell {
+            aspect-ratio: 1 / 1;
+            min-height: 30px;
+            border-radius: var(--r-xs);
+            border: 1px solid var(--hairline);
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s ease;
+        }
+
+        .ink-cell:hover {
+            transform: scale(1.06);
+        }
+
+        .ink-0 {
+            background-color: var(--surface);
+            color: var(--ink-muted);
+        }
+
+        .ink-1 {
+            background-color: rgba(24, 23, 21, 0.14);
+            color: var(--ink);
+            border-color: transparent;
+        }
+
+        .ink-2 {
+            background-color: rgba(24, 23, 21, 0.44);
+            color: #FCFBF8;
+            border-color: transparent;
+        }
+
+        .ink-3 {
+            background-color: var(--ink);
+            color: var(--surface);
+            border-color: var(--ink);
+        }
+
+        body.high-contrast .ink-0 { background-color: #141414; color: #A0A0A0; border-color: #555; }
+        body.high-contrast .ink-1 { background-color: #333333; color: #FFFFFF; border-color: #FFFFFF; }
+        body.high-contrast .ink-2 { background-color: #666666; color: #FFFFFF; border-color: #FFFFFF; }
+        body.high-contrast .ink-3 { background-color: #FFD400; color: #080808; border-color: #FFD400; }
+
+        .swatch {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            vertical-align: -2px;
+            border: 1px solid var(--hairline);
+        }
+
+        /* ============================================================
+           13. MODAL LIMPO (REINICIAR EM DOIS PASSOS)
+           ============================================================ */
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background: rgba(24, 23, 21, 0.5);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--surface);
+            border: 1px solid var(--hairline-strong);
+            border-radius: var(--r-md);
+            padding: 24px;
+            box-shadow: 0 18px 40px rgba(24, 23, 21, 0.16);
+        }
+    
+
+        /* ============================================================
+           AJUSTES DO CADERNO DE POTÊNCIAS
+           ============================================================ */
+        [data-op="raiz"] {
+            --accent: var(--anil);
+            --accent-tint: var(--anil-tint);
+        }
+
+        body.high-contrast [data-op="raiz"] {
+            --accent: #FFD400;
+            --accent-tint: #262200;
+        }
+
+        .fact-res.long {
+            font-size: 0.98rem;
+        }
+
+        .m-cell.power-cell {
+            font-size: clamp(0.56rem, 1.15vw, 0.76rem);
+            letter-spacing: -0.03em;
+            padding: 3px 1px;
+            line-height: 1.15;
+        }
+
+        .m-cell.is-square {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .m-cell.is-square:hover {
+            filter: brightness(0.93);
+        }
+
+        .m-cell.is-muted {
+            opacity: 0.36;
+            cursor: default;
+        }
+
+        .m-cell.is-muted:hover {
+            background-color: var(--surface);
+            color: var(--ink);
+            border-color: var(--hairline);
+        }
+
+        .root-map {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            max-width: 560px;
+            margin: 0 auto;
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (min-width: 640px) {
+            .root-map {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+
+        .root-map .ink-cell {
+            aspect-ratio: 1 / 1;
+            min-height: 42px;
+            font-size: 0.9rem;
+        }
+
+        .power-ladder {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 10px;
+        }
+
+        .power-ladder-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            background-color: var(--paper);
+            border-radius: var(--r-xs);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.94rem;
+        }
+
+        .power-ladder-row.current {
+            background-color: var(--accent-tint);
+            font-weight: 700;
+        }
+
+        .power-ladder-row span:last-child {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .power-expansion {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: var(--r-sm);
+            background-color: var(--paper);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.94rem;
+            overflow-wrap: anywhere;
+        }
+
+        .cube-visual {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: var(--r-sm);
+            background-color: var(--accent-tint);
+            color: var(--accent);
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+    
+        /* ============================================================
+           14. PELE VISUAL CORU · APRENDER CONSTRUINDO
+           Alinha os cadernos ao visual do LearningWorkspace:
+           creme quente, vermelho Coru, cartões orgânicos, sombras
+           suaves e texturas de papel.
+           ============================================================ */
+        :root {
+            --paper: #fbfaf8;
+            --surface: #fffdfa;
+            --surface-soft: #f7f2eb;
+            --lcd-bg: #f5eee7;
+            --ink: #292723;
+            --ink-soft: #49453f;
+            --ink-muted: #756d63;
+            --hairline: #e8ded5;
+            --hairline-strong: #d9cbbf;
+
+            --terracota: #b93832;
+            --terracota-tint: #f7e9e4;
+            --anil: #8f352e;
+            --anil-tint: #f6e7e2;
+            --mata: #4f6a52;
+            --mata-tint: #f1f5ec;
+            --ocre: #9b6d40;
+            --ocre-tint: #fbf3e9;
+
+            --accent: var(--terracota);
+            --accent-tint: var(--terracota-tint);
+            --on-accent: #fffdfa;
+
+            --r-xs: 0.55rem;
+            --r-sm: 0.9rem;
+            --r-md: 1.35rem;
+
+            --coru-red: #b93832;
+            --coru-red-dark: #a12f2a;
+            --coru-red-deep: #8f352e;
+            --coru-rose: #f7e9e4;
+            --coru-rose-soft: #fbf1ee;
+            --coru-radius: 1.65rem 0.8rem 1.65rem 0.8rem;
+            --coru-radius-sm: 1.15rem 0.6rem 1.15rem 0.6rem;
+            --coru-shadow: 0 16px 38px -32px rgba(43, 34, 27, 0.35);
+        }
+
+        body {
+            background-color: var(--paper);
+            background-image:
+                linear-gradient(180deg, rgba(251, 250, 248, 0.35) 0%, rgba(251, 250, 248, 0.52) 55%, rgba(251, 250, 248, 0.4) 100%),
+                url('../../background_leaning.png');
+            background-position: center top;
+            background-size: cover;
+            background-attachment: fixed;
+        }
+
+        @media (max-width: 767px) {
+            body {
+                background-attachment: scroll;
+            }
+        }
+
+        body.high-contrast {
+            background-image: none;
+        }
+
+        ::selection {
+            background-color: #f1d7cf;
+            color: var(--ink);
+        }
+
+        /* Cabeçalho: mesma barra translúcida e marca orgânica do Aprender */
+        .masthead {
+            background-color: rgba(255, 253, 250, 0.86);
+            border-bottom: 1px solid rgba(231, 225, 217, 0.9);
+            box-shadow: 0 12px 32px -32px rgba(43, 34, 27, 0.38);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        body.high-contrast .masthead {
+            background-color: var(--paper);
+            box-shadow: none;
+        }
+
+        .masthead .wrap {
+            max-width: 1040px;
+        }
+
+        .masthead-top {
+            padding: 13px 0 10px;
+        }
+
+        .brand-lockup {
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            overflow: hidden;
+            border-radius: 58% 42% 52% 48% / 47% 55% 45% 53%;
+            background-color: var(--coru-red);
+            box-shadow: 0 8px 18px -12px rgba(126, 41, 34, 0.8);
+        }
+
+        .brand-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-text {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .brand-eyebrow {
+            display: block;
+            overflow: hidden;
+            color: var(--coru-red-deep);
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            line-height: 1.2;
+            text-overflow: ellipsis;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .brand-row {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-tag {
+            flex-shrink: 0;
+            padding: 2px 9px;
+            border: 1px solid #efd8d1;
+            border-radius: 999px;
+            background-color: var(--coru-rose);
+            color: var(--coru-red-deep);
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+        }
+
+        body.high-contrast .brand-tag {
+            background-color: #000;
+            border-color: #ffd400;
+            color: #ffd400;
+        }
+
+        /* Navegação em pílulas, como os controles do Aprender */
+        .desktop-nav {
+            padding: 4px;
+            border: 1px solid var(--hairline);
+            border-radius: 999px;
+            background-color: rgba(255, 253, 250, 0.7);
+        }
+
+        .desktop-tab {
+            min-height: 38px;
+            padding: 0 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--ink-muted);
+        }
+
+        .desktop-tab:hover {
+            background-color: var(--surface-soft);
+            color: var(--ink);
+        }
+
+        .desktop-tab.active {
+            background-color: var(--coru-red);
+            color: var(--on-accent);
+            box-shadow: 0 8px 18px -14px rgba(126, 41, 34, 0.7);
+        }
+
+        body.high-contrast .desktop-tab.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            box-shadow: none;
+        }
+
+        /* Barra de acessibilidade em chips discretos */
+        .util-bar {
+            gap: 6px;
+            padding: 8px 0 9px;
+            border-top: 1px solid rgba(232, 222, 213, 0.75);
+        }
+
+        @media (min-width: 768px) {
+            .util-btn {
+                min-height: 38px;
+                min-width: 38px;
+                padding: 0 12px;
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+        }
+
+        .util-btn {
+            border: 1px solid transparent;
+            font-weight: 600;
+            color: var(--ink-muted);
+        }
+
+        .util-btn:hover {
+            background-color: var(--surface-soft);
+            border-color: var(--hairline);
+            color: var(--ink);
+        }
+
+        .util-btn.active {
+            background-color: var(--coru-rose);
+            border-color: #efd8d1;
+            color: var(--coru-red-deep);
+        }
+
+        body.high-contrast .util-btn.active {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: var(--on-accent);
+        }
+
+        /* Estrutura da página */
+        .wrap {
+            max-width: 1040px;
+        }
+
+        main.wrap {
+            padding-top: 26px;
+            padding-bottom: 40px;
+        }
+
+        @media (min-width: 768px) {
+            main.wrap {
+                padding-top: 36px;
+                padding-bottom: 56px;
+            }
+        }
+
+        .section-head {
+            align-items: center;
+            padding-bottom: 2px;
+            border-bottom: none;
+        }
+
+        .section-head .h-display {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            font-size: clamp(1.8rem, 4.2vw, 2.4rem);
+            font-weight: 500;
+            letter-spacing: -0.03em;
+        }
+
+        .section-head .h-display::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background-color: var(--coru-red);
+            box-shadow: 0 0 0 4px rgba(185, 56, 50, 0.09);
+        }
+
+        .h-sub {
+            font-weight: 500;
+            letter-spacing: -0.015em;
+        }
+
+        .label-meta {
+            color: var(--ink-muted);
+            letter-spacing: 0.12em;
+        }
+
+        /* Cartões orgânicos com a sombra suave do Aprender */
+        .sheet,
+        .sheet-framed {
+            padding: 20px;
+            border: 1px solid var(--hairline);
+            border-radius: var(--coru-radius);
+            background-color: rgba(255, 253, 250, 0.94);
+            box-shadow: var(--coru-shadow);
+        }
+
+        .strategy-strip {
+            padding: 15px 16px;
+            border: 1px solid #f0dcd5;
+            border-left: 3px solid var(--coru-red);
+            border-radius: var(--coru-radius-sm);
+            background-color: var(--coru-rose-soft);
+            box-shadow: 0 10px 24px -26px rgba(126, 41, 34, 0.35);
+        }
+
+        .facts-grid {
+            padding: 4px 14px;
+            border: 1px solid var(--hairline);
+            border-top: 1px solid var(--hairline);
+            border-radius: var(--coru-radius);
+            background-color: rgba(255, 253, 250, 0.94);
+            box-shadow: var(--coru-shadow);
+        }
+
+        .fact-item {
+            padding: 11px 4px;
+            border-bottom: 1px solid #f0e8e0;
+            border-radius: 0.8rem;
+        }
+
+        .fact-item:last-child {
+            border-bottom: none;
+        }
+
+        .fact-item:hover {
+            background-color: #faf5ef;
+        }
+
+        .fact-item.selected {
+            border-bottom-color: transparent;
+        }
+
+        .dot-matrix,
+        .group-card {
+            border: 1px solid #f0e8e0;
+            border-radius: 0.9rem;
+            background-color: var(--paper);
+        }
+
+        .group-card.rem-card {
+            border-color: #f0dfc8;
+            background-color: var(--ocre-tint);
+        }
+
+        .explain-block p {
+            color: var(--ink-soft);
+        }
+
+        /* Seções retráteis viram cartões do Aprender */
+        details.editorial-drawer {
+            overflow: hidden;
+            border: 1px solid var(--hairline);
+            border-radius: var(--coru-radius);
+            background-color: rgba(255, 253, 250, 0.94);
+            box-shadow: var(--coru-shadow);
+        }
+
+        details.editorial-drawer + details.editorial-drawer {
+            margin-top: 12px;
+            border-top: 1px solid var(--hairline);
+        }
+
+        details.editorial-drawer summary {
+            padding: 16px 18px;
+        }
+
+        .drawer-body {
+            padding: 0 18px 20px;
+        }
+
+        .readout-box {
+            border-radius: 0.9rem;
+            border-color: var(--hairline);
+            background-color: var(--surface);
+        }
+
+        /* Segmentos e chips */
+        .seg-switch {
+            padding: 5px;
+            border-color: var(--hairline);
+            background-color: rgba(247, 242, 235, 0.9);
+        }
+
+        .seg-btn {
+            min-height: 40px;
+            font-weight: 600;
+        }
+
+        .seg-btn.active {
+            background-color: var(--coru-red);
+            color: var(--on-accent);
+            box-shadow: 0 8px 16px -14px rgba(126, 41, 34, 0.65);
+        }
+
+        body.high-contrast .seg-btn.active {
+            background-color: var(--accent);
+            color: var(--on-accent);
+            box-shadow: none;
+        }
+
+        .num-chip {
+            min-height: 44px;
+            border-color: var(--hairline);
+            border-radius: 999px;
+            background-color: rgba(255, 253, 250, 0.85);
+            font-size: 1.02rem;
+        }
+
+        .num-chip:hover {
+            border-color: #d7b7ad;
+            background-color: var(--surface);
+        }
+
+        .num-chip.active {
+            border-color: var(--coru-red);
+            background-color: var(--coru-red);
+        }
+
+        .check-grid {
+            gap: 10px;
+        }
+
+        .check-tile {
+            border-radius: var(--coru-radius-sm);
+            background-color: rgba(255, 253, 250, 0.9);
+            box-shadow: 0 10px 24px -30px rgba(43, 34, 27, 0.3);
+        }
+
+        .check-tile.active {
+            border-color: #d7b7ad;
+            background-color: var(--coru-rose-soft);
+        }
+
+        /* Praticar */
+        .round-bar {
+            font-weight: 600;
+        }
+
+        .progress-rule {
+            height: 6px;
+            background-color: #f1eae2;
+        }
+
+        .q-stage {
+            padding: 20px;
+            border-color: var(--hairline);
+            border-radius: 1.8rem 0.9rem 1.8rem 0.9rem;
+            background-color: var(--surface);
+            box-shadow: var(--coru-shadow);
+        }
+
+        .q-tag {
+            color: var(--coru-red-deep);
+            font-weight: 700;
+            letter-spacing: 0.1em;
+        }
+
+        .hint-panel {
+            border: 1px solid #f0dfc8;
+            border-radius: 1rem 0.55rem 1rem 0.55rem;
+        }
+
+        .calc-display {
+            border-color: #e3d7cc;
+            border-radius: 1rem;
+            background-color: #f6f0e8;
+            box-shadow: inset 0 1px 4px rgba(43, 34, 27, 0.06);
+        }
+
+        .braun-pad {
+            gap: 9px;
+            padding: 12px;
+            border: 1px solid var(--hairline);
+            border-radius: 1.35rem 0.75rem 1.35rem 0.75rem;
+            background-color: #f7f2eb;
+        }
+
+        .pad-key {
+            border-color: var(--hairline);
+            border-radius: 0.95rem;
+            background-color: var(--surface);
+            box-shadow: 0 1px 0 var(--hairline-strong);
+        }
+
+        .pad-key:hover {
+            background-color: var(--coru-rose-soft);
+        }
+
+        .pad-key.key-ok {
+            border-color: var(--coru-red);
+            border-radius: 0.95rem;
+            background-color: var(--coru-red);
+            box-shadow: 0 8px 18px -16px rgba(126, 41, 34, 0.8);
+        }
+
+        .pad-key.key-ok:hover {
+            background-color: var(--coru-red-dark);
+            filter: none;
+        }
+
+        .est-btn {
+            border-color: var(--hairline);
+            border-radius: 1rem 0.55rem 1rem 0.55rem;
+            background-color: #fbf7f2;
+            font-weight: 600;
+        }
+
+        .est-btn:hover:not(:disabled) {
+            border-color: #d7b7ad;
+            background-color: var(--surface);
+        }
+
+        .feedback-strip {
+            border: 1px solid transparent;
+            border-radius: var(--coru-radius-sm);
+        }
+
+        .feedback-strip.ok {
+            border-color: #d9e1d2;
+        }
+
+        .feedback-strip.err {
+            border-color: #f0dfc8;
+        }
+
+        /* Progresso */
+        .kpi-grid {
+            gap: 12px;
+            border-top: none;
+            border-bottom: none;
+        }
+
+        @media (min-width: 640px) {
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .kpi-grid .kpi-cell {
+            padding: 16px 18px;
+            border: 1px solid var(--hairline);
+            border-radius: var(--coru-radius-sm);
+            background-color: rgba(255, 253, 250, 0.94);
+            box-shadow: var(--coru-shadow);
+        }
+
+        @media (min-width: 640px) {
+            .kpi-grid .kpi-cell,
+            .kpi-grid .kpi-cell:first-child,
+            .kpi-grid .kpi-cell:last-child {
+                padding: 16px 18px;
+                border-right: 1px solid var(--hairline);
+            }
+
+            .kpi-grid .kpi-cell:last-child {
+                border-right: 1px solid var(--hairline);
+            }
+        }
+
+        .goal-btn {
+            border: 1px solid transparent;
+            background-color: var(--surface-soft);
+            font-weight: 600;
+        }
+
+        .goal-btn.active {
+            border-color: var(--coru-red);
+            background-color: var(--coru-red);
+            color: var(--on-accent);
+            box-shadow: 0 6px 14px -12px rgba(126, 41, 34, 0.8);
+        }
+
+        .bar-track {
+            height: 6px;
+            background-color: #f1eae2;
+        }
+
+        .bar-fill {
+            background-color: var(--coru-red);
+        }
+
+        .reforco-chip {
+            border: 1px solid var(--hairline);
+            background-color: var(--surface);
+            color: var(--coru-red-deep);
+            font-weight: 600;
+        }
+
+        .ink-cell,
+        .m-cell {
+            border-radius: 0.55rem;
+        }
+
+        .ink-1 {
+            border-color: transparent;
+            background-color: rgba(185, 56, 50, 0.16);
+            color: var(--coru-red-deep);
+        }
+
+        .ink-2 {
+            border-color: transparent;
+            background-color: rgba(185, 56, 50, 0.46);
+            color: #fffdfa;
+        }
+
+        .ink-3 {
+            border-color: var(--coru-red);
+            background-color: var(--coru-red);
+            color: #fffdfa;
+        }
+
+        body.high-contrast .ink-0 { background-color: #141414; color: #a0a0a0; border-color: #555; }
+        body.high-contrast .ink-1 { background-color: #333333; color: #ffffff; border-color: #ffffff; }
+        body.high-contrast .ink-2 { background-color: #666666; color: #ffffff; border-color: #ffffff; }
+        body.high-contrast .ink-3 { background-color: #ffd400; color: #080808; border-color: #ffd400; }
+
+        /* Botões */
+        .btn {
+            border-color: var(--hairline);
+            background-color: rgba(255, 253, 250, 0.9);
+            font-weight: 600;
+            box-shadow: 0 8px 20px -24px rgba(43, 34, 27, 0.35);
+        }
+
+        .btn:hover {
+            border-color: #d7b7ad;
+            background-color: var(--coru-rose-soft);
+            color: var(--coru-red-deep);
+        }
+
+        .btn-primary {
+            border-color: transparent;
+            background-color: var(--coru-red);
+            color: var(--on-accent);
+            box-shadow: 0 10px 22px -16px rgba(126, 41, 34, 0.82);
+        }
+
+        .btn-primary:hover {
+            border-color: transparent;
+            background-color: var(--coru-red-dark);
+            color: var(--on-accent);
+            filter: none;
+        }
+
+        .btn-subtle {
+            background-color: transparent;
+        }
+
+        .btn-subtle:hover {
+            background-color: var(--surface-soft);
+        }
+
+        .btn-icon {
+            border: 1px solid transparent;
+            background-color: var(--surface-soft);
+            font-weight: 600;
+        }
+
+        .btn-icon:hover {
+            border-color: #eed6ce;
+            background-color: var(--coru-rose-soft);
+            color: var(--coru-red-deep);
+        }
+
+        .btn-ink {
+            background-color: var(--ink);
+            color: var(--on-accent);
+        }
+
+        .btn-ink:hover {
+            background-color: #3d3932;
+            color: var(--on-accent);
+        }
+
+        /* Navegação fixa do celular */
+        .bottom-nav {
+            background-color: rgba(255, 253, 250, 0.94);
+        }
+
+        .bottom-tab {
+            font-weight: 600;
+        }
+
+        .bottom-tab.active {
+            color: var(--coru-red-deep);
+        }
+
+        .bottom-tab.active::after {
+            background-color: var(--coru-red);
+        }
+
+        /* Modal */
+        .modal-bg {
+            background: rgba(41, 34, 27, 0.42);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .modal-card {
+            border-color: #e3d7cb;
+            border-radius: 1.8rem 0.9rem 1.8rem 0.9rem;
+            box-shadow: 0 30px 60px -30px rgba(43, 34, 27, 0.45);
+        }
+
+        /* Ajustes de contraste e telas pequenas */
+        body.high-contrast .sheet,
+        body.high-contrast .sheet-framed,
+        body.high-contrast .facts-grid,
+        body.high-contrast .q-stage,
+        body.high-contrast .kpi-grid .kpi-cell,
+        body.high-contrast details.editorial-drawer,
+        body.high-contrast .check-tile,
+        body.high-contrast .strategy-strip,
+        body.high-contrast .modal-card {
+            background-color: var(--surface);
+            box-shadow: none;
+        }
+
+        body.high-contrast .brand-mark {
+            background-color: #000;
+            border: 1px solid #ffd400;
+            box-shadow: none;
+        }
+
+        body.high-contrast .section-head .h-display::before {
+            background-color: #ffd400;
+            box-shadow: none;
+        }
+
+        @media (max-width: 420px) {
+            .brand-eyebrow {
+                display: none;
+            }
+
+            .brand-name {
+                font-size: 1.08rem;
+            }
+
+            .brand-mark {
+                width: 38px;
+                height: 38px;
+            }
+
+            .section-head .h-display {
+                gap: 9px;
+            }
+        }
+
+        .learning-guide {
+            padding: clamp(18px, 3vw, 30px);
+            border: 1px solid var(--hairline);
+            border-radius: 22px 10px 22px 10px;
+            background: linear-gradient(135deg, var(--surface), var(--surface-soft));
+        }
+
+        .guide-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .guide-heading .h-sub {
+            margin-top: 5px;
+            font-size: clamp(1.25rem, 3vw, 1.65rem);
+        }
+
+        .guide-chip {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border: 1px solid var(--hairline);
+            border-radius: var(--r-pill);
+            background: var(--surface);
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .guide-hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(220px, 0.9fr);
+            align-items: center;
+            gap: clamp(18px, 4vw, 40px);
+        }
+
+        .guide-copy p,
+        .guide-card p {
+            margin: 0;
+            color: var(--ink-soft);
+            line-height: 1.65;
+        }
+
+        .guide-equation {
+            display: inline-flex;
+            margin: 16px 0;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: var(--accent-tint);
+            color: var(--accent);
+            font-size: clamp(1.25rem, 3vw, 1.8rem);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .guide-visual {
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            padding: 18px;
+            border: 1px solid var(--hairline);
+            border-radius: 16px;
+            background: var(--surface);
+            color: var(--accent);
+        }
+
+        .guide-visual svg {
+            display: block;
+            width: min(100%, 300px);
+            height: auto;
+        }
+
+        .guide-visual figcaption {
+            color: var(--ink-muted);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        .guide-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .guide-card {
+            display: grid;
+            align-content: start;
+            gap: 9px;
+            padding: 16px;
+            border: 1px solid var(--hairline);
+            border-radius: 14px;
+            background: var(--surface);
+        }
+
+        .guide-card h4 {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: 1.08rem;
+            font-weight: 600;
+        }
+
+        .guide-card-equation {
+            color: var(--accent);
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .guide-sources {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--hairline);
+            color: var(--ink-muted);
+            font-size: 0.8rem;
+        }
+
+        .guide-sources a {
+            color: var(--accent);
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        body.high-contrast .learning-guide,
+        body.high-contrast .guide-card,
+        body.high-contrast .guide-visual {
+            border-color: var(--hairline-strong);
+            background: var(--surface);
+        }
+
+        @media (max-width: 700px) {
+            .guide-hero {
+                grid-template-columns: 1fr;
+            }
+
+            .guide-visual {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .guide-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .masthead .wrap,
+        main.wrap {
+            max-width: none;
+            padding-left: clamp(18px, 4vw, 72px);
+            padding-right: clamp(18px, 4vw, 72px);
+        }
+
+        .learning-guide {
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+        }
+
+        .guide-visual svg {
+            width: min(100%, 420px);
+        }
+
+</style>
+</head>
+<body>
+
+    <!-- ============================================================
+         CABEÇALHO SERENO E BARRA UTILITÁRIA
+         ============================================================ -->
+    <header class="masthead">
+        <div class="wrap">
+            <div class="masthead-top">
+                <div class="brand-lockup">
+                    <span class="brand-mark" aria-hidden="true">
+                        <img src="../../coru.png" alt="">
+                    </span>
+                    <div class="brand-text">
+                        <span class="brand-eyebrow">Coru · aprender construindo</span>
+                        <div class="brand-row">
+                            <h1 class="brand-name">Caderno de Potências</h1>
+                            <span class="brand-tag">EJA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="desktop-nav" aria-label="Navegação principal">
+                    <button type="button" class="desktop-tab active" data-nav="estudar" onclick="switchTab('estudar')">Estudar</button>
+                    <button type="button" class="desktop-tab" data-nav="praticar" onclick="switchTab('praticar')">Praticar</button>
+                    <button type="button" class="desktop-tab" data-nav="progresso" onclick="switchTab('progresso')">Progresso</button>
+                </nav>
+            </div>
+
+            <div class="util-bar" role="toolbar" aria-label="Ferramentas de acessibilidade">
+                <button type="button" class="util-btn" onclick="changeFont(-1)" aria-label="Diminuir letra">A−</button>
+                <span id="font-pct" class="font-indicator num">100%</span>
+                <button type="button" class="util-btn" onclick="changeFont(1)" aria-label="Aumentar letra">A+</button>
+                <span class="util-sep" aria-hidden="true"></span>
+
+                <button type="button" id="btn-contrast" class="util-btn" onclick="toggleContrast()" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 3v18"></path>
+                        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path>
+                    </svg>
+                    <span>Contraste</span>
+                </button>
+
+                <button type="button" id="btn-voice" class="util-btn" onclick="toggleAutoVoice()" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                        <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+                    </svg>
+                    <span id="voice-label">Voz</span>
+                </button>
+
+                <button type="button" id="btn-libras" class="util-btn" onclick="toggleLibrasGuide()" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 11V6a2 2 0 0 0-4 0v4"></path>
+                        <path d="M14 10V4a2 2 0 0 0-4 0v6"></path>
+                        <path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path>
+                        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6.5-3.4L3 14a2 2 0 0 1 3.2-2.4L8 13"></path>
+                    </svg>
+                    <span>Libras</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="libras-notice" class="libras-notice hidden" role="status" aria-live="polite">
+            <div class="wrap libras-notice-inner">
+                <p id="libras-notice-text" style="margin:0;">
+                    O intérprete 3D em Libras (VLibras) está disponível no botão lateral. Com o painel aberto, toque em qualquer frase ou conta para ver a tradução.
+                </p>
+                <button type="button" class="btn-icon" style="min-height:34px; min-width:34px;" onclick="closeLibrasNotice()" aria-label="Fechar aviso de Libras">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap">
+
+        <!-- ========================================================
+             ABA 01: ESTUDAR
+             ======================================================== -->
+        <section id="view-estudar" class="stack-md" data-op="pot">
+            <div class="section-head">
+                <h2 class="h-display">Estudar</h2>
+                <button type="button" id="btn-flashcard" class="btn-icon" onclick="toggleFlashcard()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span id="flashcard-label">Esconder respostas</span>
+                </button>
+            </div>
+
+            <section class="learning-guide stack-md" aria-labelledby="powers-guide-title">
+                <div class="guide-heading">
+                    <div>
+                        <span class="label-meta">Guia visual · potência e raiz quadrada</span>
+                        <h3 id="powers-guide-title" class="h-sub">Potência constrói. Raiz descobre o lado.</h3>
+                    </div>
+                    <span class="guide-chip" aria-hidden="true">aⁿ &nbsp; √</span>
+                </div>
+
+                <div class="guide-hero">
+                    <div class="guide-copy">
+                        <p>Uma potência representa a multiplicação de fatores iguais. A <strong>base</strong> é o fator repetido; o <strong>expoente</strong> informa quantas vezes ele aparece.</p>
+                        <div class="guide-equation" aria-label="Quatro ao quadrado é quatro vezes quatro, igual a dezesseis">4² = 4 × 4 = 16</div>
+                        <p>Leia 4² como “quatro ao quadrado”. O desenho mostra por que o quadrado de 4 corresponde a uma área formada por 4 linhas e 4 colunas.</p>
+                    </div>
+                    <figure class="guide-visual">
+                        <svg viewBox="0 0 260 210" role="img" aria-labelledby="square-title square-desc">
+                            <title id="square-title">Quadrado de quatro por quatro</title>
+                            <desc id="square-desc">Um quadrado dividido em dezesseis partes iguais, com quatro unidades de cada lado, representa quatro ao quadrado.</desc>
+                            <rect x="48" y="30" width="144" height="144" rx="8" fill="var(--accent-tint)" stroke="currentColor" stroke-width="2" />
+                            <path d="M84 30v144M120 30v144M156 30v144M48 66h144M48 102h144M48 138h144" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" />
+                            <g fill="currentColor" font-family="sans-serif" font-size="13" font-weight="700">
+                                <text x="105" y="21">4 unidades</text>
+                                <text x="201" y="108">4</text>
+                                <text x="91" y="199">Área: 16 u²</text>
+                            </g>
+                        </svg>
+                        <figcaption>4 linhas × 4 colunas formam 16 quadradinhos.</figcaption>
+                    </figure>
+                </div>
+
+                <div class="guide-cards">
+                    <article class="guide-card">
+                        <h4>Potenciação · repetir o fator</h4>
+                        <p>Em 3⁴, a base é 3 e o expoente é 4. Multiplique a base por ela mesma quatro vezes; não confunda com 3 × 4.</p>
+                        <div class="guide-card-equation">3⁴ = 3 × 3 × 3 × 3 = 81</div>
+                    </article>
+                    <article class="guide-card">
+                        <h4>Raiz quadrada · voltar ao quadrado</h4>
+                        <p>A raiz pergunta qual número multiplicado por si mesmo produz o radicando. Como 7 × 7 forma 49, a raiz quadrada principal de 49 é 7. Para √20, use os quadrados vizinhos: 16 &lt; 20 &lt; 25; logo, √20 fica entre 4 e 5 (aproximadamente 4,5).</p>
+                        <div class="guide-card-equation">√49 = 7 &nbsp; porque &nbsp; 7² = 49</div>
+                    </article>
+                </div>
+
+                <figure class="guide-visual">
+                    <svg viewBox="0 0 300 190" role="img" aria-labelledby="root-title root-desc">
+                        <title id="root-title">Raiz quadrada como lado de um quadrado</title>
+                        <desc id="root-desc">Um quadrado com sete linhas e sete colunas tem área de quarenta e nove unidades quadradas e lado de sete unidades.</desc>
+                        <rect x="42" y="18" width="140" height="140" rx="6" fill="var(--accent-tint)" stroke="currentColor" stroke-width="2" />
+                        <path d="M62 18v140M82 18v140M102 18v140M122 18v140M142 18v140M162 18v140M42 38h140M42 58h140M42 78h140M42 98h140M42 118h140M42 138h140" stroke="currentColor" stroke-opacity=".45" stroke-width="1" />
+                        <g fill="currentColor" font-family="sans-serif" font-size="14" font-weight="700">
+                            <text x="82" y="92">49 u²</text>
+                            <text x="202" y="77">Área</text>
+                            <text x="202" y="101">7 × 7</text>
+                            <text x="202" y="132">√49 = 7</text>
+                            <text x="91" y="179">lado = 7 unidades</text>
+                        </g>
+                    </svg>
+                    <figcaption>Conhecendo a área, a raiz quadrada revela a medida do lado.</figcaption>
+                </figure>
+
+                <div class="guide-sources">
+                    <span>Conteúdo reescrito e ilustrado; consulte as referências:</span>
+                    <a href="https://brasilescola.uol.com.br/o-que-e/matematica/o-que-e-potenciacao.htm" target="_blank" rel="noopener noreferrer">Brasil Escola · Potenciação</a>
+                    <a href="https://brasilescola.uol.com.br/matematica/radiciacao.htm" target="_blank" rel="noopener noreferrer">Brasil Escola · Radiciação</a>
+                    <a href="https://brasilescola.uol.com.br/matematica/raiz-quadrada-aproximada.htm" target="_blank" rel="noopener noreferrer">Raiz quadrada aproximada</a>
+                </div>
+            </section>
+
+            <div class="seg-switch" role="tablist" aria-label="Escolher operação para estudar">
+                <button type="button" id="study-op-pot" class="seg-btn active" role="tab" aria-selected="true" onclick="setStudyOp('pot')">n² Potência</button>
+                <button type="button" id="study-op-raiz" class="seg-btn" role="tab" aria-selected="false" onclick="setStudyOp('raiz')">√ Raiz quadrada</button>
+            </div>
+
+            <div>
+                <span id="study-strip-label" class="label-meta" style="margin-bottom:6px;">Base de 1 a 10</span>
+                <div id="study-num-strip" class="num-strip" role="group" aria-label="Escolher número"></div>
+            </div>
+
+            <div class="strategy-strip">
+                <div>
+                    <span class="label-meta">Como pensar</span>
+                    <strong id="study-trick-title" style="display:block; margin-top:2px;"></strong>
+                    <p id="study-trick-text" class="muted" style="margin-top:2px;"></p>
+                </div>
+                <button type="button" class="btn-icon" onclick="speakStudyTrick()" aria-label="Ouvir estratégia">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="study-layout">
+                <div>
+                    <div class="row-between" style="margin-bottom:10px;">
+                        <h3 id="study-list-heading" class="h-sub">Potências de 2</h3>
+                        <span class="muted" style="font-size:0.84rem;">Toque em uma conta</span>
+                    </div>
+                    <div id="study-facts-list" class="facts-grid"></div>
+                </div>
+
+                <div class="sheet-framed study-sticky stack-sm">
+                    <div class="row-between" style="align-items:flex-start;">
+                        <div>
+                            <span class="label-meta">Como pensar essa conta</span>
+                            <div id="explain-eq" class="explain-big-eq">2² = 4</div>
+                        </div>
+                        <button type="button" class="btn-icon" onclick="speakStudyExplain()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                                <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                            </svg>
+                            <span>Ouvir</span>
+                        </button>
+                    </div>
+                    <div id="explain-content"></div>
+                </div>
+            </div>
+
+            <details class="editorial-drawer" id="drawer-table">
+                <summary>
+                    <span id="study-table-title">Tabela completa de potências</span>
+                    <svg class="drawer-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6"></path>
+                    </svg>
+                </summary>
+                <div class="drawer-body stack-sm">
+                    <p id="study-table-note" class="muted">Cada célula mostra a potência. Toque para ver o valor e a explicação.</p>
+                    <div class="matrix-scroll">
+                        <div id="study-full-matrix" class="matrix-11"></div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="editorial-drawer" id="drawer-remainder">
+                <summary>
+                    <span>Laboratório de potência e raiz</span>
+                    <svg class="drawer-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6"></path>
+                    </svg>
+                </summary>
+                <div class="drawer-body stack-md">
+                    <p class="muted">Explore uma potência ou descubra a raiz quadrada de um número. O laboratório acompanha a operação escolhida acima.</p>
+                    <div class="lab-grid">
+                        <div>
+                            <label for="lab-a" id="lab-a-label" class="label-meta">Base (1 a 10)</label>
+                            <div class="stepper">
+                                <button type="button" class="stepper-btn" onclick="stepLab('a', -1)" aria-label="Diminuir valor">−</button>
+                                <input type="number" id="lab-a" class="stepper-val" value="7" min="1" max="10" oninput="renderLab()">
+                                <button type="button" class="stepper-btn" onclick="stepLab('a', 1)" aria-label="Aumentar valor">+</button>
+                            </div>
+                        </div>
+                        <div id="lab-b-wrap">
+                            <label for="lab-b" id="lab-b-label" class="label-meta">Expoente (1 a 10)</label>
+                            <div class="stepper">
+                                <button type="button" class="stepper-btn" onclick="stepLab('b', -1)" aria-label="Diminuir expoente">−</button>
+                                <input type="number" id="lab-b" class="stepper-val" value="2" min="1" max="10" oninput="renderLab()">
+                                <button type="button" class="stepper-btn" onclick="stepLab('b', 1)" aria-label="Aumentar expoente">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="lab-result" class="stack-sm"></div>
+                </div>
+            </details>
+        </section>
+
+        <!-- ========================================================
+             ABA 02: PRATICAR (MOTOR PROCEDURAL)
+             ======================================================== -->
+        <section id="view-praticar" class="stack-md hidden" data-op="pot">
+
+            <div id="prac-setup" class="stack-md">
+                <div class="section-head">
+                    <h2 class="h-display">Praticar</h2>
+                    <span class="muted" style="font-size:0.86rem;">10 contas · sem tempo</span>
+                </div>
+
+                <div class="stack-md">
+                    <div>
+                        <span class="label-meta" style="margin-bottom:8px;">Operação</span>
+                        <div class="seg-switch cols-3">
+                            <button type="button" id="p-op-pot" class="seg-btn active" onclick="setPracOp('pot')">Potência</button>
+                            <button type="button" id="p-op-raiz" class="seg-btn" onclick="setPracOp('raiz')">Raiz</button>
+                            <button type="button" id="p-op-mixed" class="seg-btn" onclick="setPracOp('mixed')">Misto (n² e √)</button>
+                        </div>
+                    </div>
+
+                    <div class="stack-sm">
+                        <span id="prac-num-label" class="label-meta">Bases</span>
+                        <div class="row-gap">
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyPreset('easy')">Fáceis (2,3,4,5)</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyPreset('med')">Médias (6,7,8)</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyPreset('hard')">Difíceis (9,10)</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyPreset('all')">Todas</button>
+                        </div>
+                        <div id="prac-num-grid" class="num-grid-10"></div>
+                    </div>
+
+                    <div id="prac-exp-wrap" class="stack-sm">
+                        <span class="label-meta">Expoentes</span>
+                        <div class="row-gap">
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyExpPreset('square')">Quadrados (²)</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyExpPreset('cube')">Cubos (³)</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyExpPreset('both')">² e ³</button>
+                            <button type="button" class="btn btn-subtle" style="min-height:36px; padding:0 12px; font-size:0.84rem;" onclick="applyExpPreset('all')">Todos (1–10)</button>
+                        </div>
+                        <div id="prac-exp-grid" class="num-grid-10"></div>
+                    </div>
+
+                    <div class="stack-sm">
+                        <span class="label-meta">Tipos de questão</span>
+                        <div id="prac-style-grid" class="check-grid"></div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary btn-block" onclick="startRound()">
+                        Iniciar rodada de 10 contas
+                    </button>
+                </div>
+            </div>
+
+            <div id="prac-active" class="practice-shell hidden">
+                <div class="round-bar">
+                    <span class="num">Conta <span id="r-cur">1</span> de 10 · <span id="r-rem" style="color:var(--ink-muted); font-weight:400;">Faltam 9 contas.</span></span>
+                    <button type="button" class="btn-icon" style="min-height:36px; padding:0 10px; font-size:0.8rem;" onclick="exitToSetup()">Configurar</button>
+                </div>
+                <div class="progress-rule">
+                    <div id="r-bar" class="progress-rule-fill" style="width:10%;"></div>
+                </div>
+
+                <div id="q-stage" class="q-stage">
+                    <div class="q-meta-row">
+                        <div class="row-gap" style="gap:6px;">
+                            <span id="q-tag" class="q-tag">Conta direta</span>
+                            <span id="q-retry" class="q-retry-tag hidden">Reforço</span>
+                        </div>
+                        <div class="row-gap" style="gap:6px;">
+                            <button type="button" id="btn-hint" class="btn-icon" style="min-height:38px; padding:0 10px; font-size:0.82rem;" onclick="showHint()">Dica</button>
+                            <button type="button" class="btn-icon" style="min-height:38px; min-width:38px;" onclick="speakQuestion()" aria-label="Ouvir questão">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                                    <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="q-story" class="q-story hidden"></p>
+                    <div id="q-eq" class="q-equation">7² = ?</div>
+
+                    <div id="q-hint-box" class="hint-panel hidden">
+                        <span id="q-hint-text"></span>
+                        <button type="button" class="btn-icon" style="min-height:34px; min-width:34px; flex-shrink:0;" onclick="speakHint()" aria-label="Ouvir dica">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                                <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="input-single-wrap" class="calc-display-wrap">
+                        <input type="number" id="ans-single" class="calc-display" inputmode="none" placeholder="0" aria-label="Resposta numérica">
+                    </div>
+
+                    <div id="braun-pad" class="braun-pad" role="group" aria-label="Teclado numérico">
+                        <button type="button" class="pad-key" onclick="padKey('7')">7</button>
+                        <button type="button" class="pad-key" onclick="padKey('8')">8</button>
+                        <button type="button" class="pad-key" onclick="padKey('9')">9</button>
+                        <button type="button" class="pad-key" onclick="padKey('4')">4</button>
+                        <button type="button" class="pad-key" onclick="padKey('5')">5</button>
+                        <button type="button" class="pad-key" onclick="padKey('6')">6</button>
+                        <button type="button" class="pad-key" onclick="padKey('1')">1</button>
+                        <button type="button" class="pad-key" onclick="padKey('2')">2</button>
+                        <button type="button" class="pad-key" onclick="padKey('3')">3</button>
+                        <button type="button" class="pad-key key-del" onclick="padBackspace()">Apagar</button>
+                        <button type="button" class="pad-key" onclick="padKey('0')">0</button>
+                        <button type="button" class="pad-key key-ok" onclick="submitNumeric()">Confirmar</button>
+                    </div>
+
+                    <div id="est-options" class="est-options hidden"></div>
+
+                    <div id="q-feedback" class="feedback-strip hidden"></div>
+                </div>
+            </div>
+
+            <div id="prac-summary" class="practice-shell hidden">
+                <div class="sheet-framed stack-md">
+                    <div class="section-head" style="margin-bottom:0;">
+                        <h2 class="h-display">Rodada concluída.</h2>
+                        <span id="sum-score" class="h-display num" style="color:var(--accent);">0/10</span>
+                    </div>
+
+                    <p id="sum-note" class="muted"></p>
+
+                    <div id="sum-details" class="stack-sm"></div>
+
+                    <div class="check-grid">
+                        <button type="button" class="btn btn-primary" onclick="startRound()">Nova rodada</button>
+                        <button type="button" class="btn" onclick="exitToSetup()">Mudar configuração</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             ABA 03: PROGRESSO
+             ======================================================== -->
+        <section id="view-progresso" class="stack-lg hidden" data-op="pot">
+            <div class="section-head">
+                <h2 class="h-display">Progresso</h2>
+                <button type="button" class="btn btn-subtle" style="min-height:38px; padding:0 14px; font-size:0.84rem;" onclick="openResetModal()">Reiniciar</button>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-cell">
+                    <span class="label-meta">Contas feitas</span>
+                    <div id="kpi-total" class="kpi-val">0</div>
+                    <p class="muted" style="font-size:0.84rem;">potências e raízes</p>
+                </div>
+
+                <div class="kpi-cell">
+                    <span class="label-meta">Acertos</span>
+                    <div id="kpi-acc" class="kpi-val" style="color:var(--mata);">—</div>
+                    <p class="muted" style="font-size:0.84rem;">média acumulada</p>
+                </div>
+
+                <div class="kpi-cell">
+                    <div class="row-between" style="gap:6px;">
+                        <span class="label-meta">Meta de hoje</span>
+                        <div class="row-gap" style="gap:4px;" role="group" aria-label="Meta diária">
+                            <button type="button" class="goal-btn" data-goal="10" onclick="setGoal(10)">10</button>
+                            <button type="button" class="goal-btn" data-goal="20" onclick="setGoal(20)">20</button>
+                            <button type="button" class="goal-btn" data-goal="30" onclick="setGoal(30)">30</button>
+                        </div>
+                    </div>
+                    <div class="kpi-val"><span id="kpi-today">0</span><span style="font-size:1rem; color:var(--ink-muted);">/<span id="kpi-goal">20</span></span></div>
+                    <div class="bar-track" style="margin-top:10px;">
+                        <div id="kpi-today-bar" class="bar-fill" style="width:0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="seg-switch" role="tablist" aria-label="Progresso por operação">
+                <button type="button" id="prog-op-pot" class="seg-btn active" onclick="setProgOp('pot')">n² Potência</button>
+                <button type="button" id="prog-op-raiz" class="seg-btn" onclick="setProgOp('raiz')">√ Raiz quadrada</button>
+            </div>
+
+            <div class="stack-sm">
+                <div class="row-between">
+                    <div>
+                        <h3 class="h-sub">Contas para reforçar</h3>
+                        <p class="muted" style="font-size:0.86rem;">Fatos em que houve erro ou dúvida recente.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" style="min-height:42px; font-size:0.88rem;" onclick="practiceWeakNow()">Praticar essas agora</button>
+                </div>
+                <div id="prog-weak-list" class="row-gap"></div>
+            </div>
+
+            <div class="stack-sm" style="padding-top:16px; border-top:1px solid var(--hairline);">
+                <h3 id="prog-bars-title" class="h-sub">Por base (1 a 10)</h3>
+                <div id="prog-bars" class="bars-2col"></div>
+            </div>
+
+            <div class="sheet stack-sm">
+                <div class="row-between">
+                    <div>
+                        <h3 id="prog-map-title" class="h-sub">Mapa de domínio · Potência</h3>
+                        <p id="prog-map-sub" class="muted" style="font-size:0.85rem;">Toque em uma célula para ver os dados.</p>
+                    </div>
+                    <div class="row-gap" style="font-size:0.78rem; color:var(--ink-muted);">
+                        <span><span class="swatch ink-0"></span> Sem registro</span>
+                        <span><span class="swatch ink-1"></span> Início</span>
+                        <span><span class="swatch ink-2"></span> Em prática</span>
+                        <span><span class="swatch ink-3"></span> Dominada</span>
+                    </div>
+                </div>
+
+                <div class="matrix-scroll">
+                    <div id="prog-matrix" class="matrix-11" style="max-width:560px; margin:0 auto;"></div>
+                </div>
+
+                <div id="prog-cell-info" class="row-between hidden" style="padding-top:10px; border-top:1px solid var(--rule);">
+                    <div>
+                        <strong id="cell-info-title" class="num" style="display:block;"></strong>
+                        <span id="cell-info-meta" class="muted" style="font-size:0.86rem;"></span>
+                    </div>
+                    <button type="button" id="cell-info-btn" class="btn" style="min-height:40px; font-size:0.86rem;"></button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegação inferior">
+        <button type="button" class="bottom-tab active" data-nav="estudar" onclick="switchTab('estudar')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span>Estudar</span>
+        </button>
+
+        <button type="button" class="bottom-tab" data-nav="praticar" onclick="switchTab('praticar')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                <path d="M8 7h8"></path>
+                <path d="M8 12h2M14 12h2M8 16h2M14 16h2"></path>
+            </svg>
+            <span>Praticar</span>
+        </button>
+
+        <button type="button" class="bottom-tab" data-nav="progresso" onclick="switchTab('progresso')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19h16"></path>
+                <path d="M7 16v-5"></path>
+                <path d="M12 16V8"></path>
+                <path d="M17 16v-9"></path>
+            </svg>
+            <span>Progresso</span>
+        </button>
+    </nav>
+
+    <div id="reset-modal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+        <div class="modal-card stack-md">
+            <h3 id="rm-title" class="h-display">Reiniciar progresso?</h3>
+            <p id="rm-desc" class="muted">Os registros de potências, raízes e a meta de hoje serão apagados deste aparelho.</p>
+            <div class="row-gap" style="justify-content:flex-end;">
+                <button type="button" class="btn btn-subtle" onclick="closeResetModal()">Cancelar</button>
+                <button type="button" id="rm-confirm" class="btn btn-primary" onclick="confirmResetStep()">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           01. INICIALIZAÇÃO ASSÍNCRONA DO VLIBRAS E AVISO DE ACESSIBILIDADE
+           ============================================================ */
+        let vlibrasReady = false;
+
+        function mountVLibrasWidget() {
+            try {
+                if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+                    new window.VLibras.Widget('https://vlibras.gov.br/app');
+                    vlibrasReady = true;
+                }
+            } catch (e) {
+                vlibrasReady = false;
+            }
+        }
+
+        function initVLibras() {
+            if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+                mountVLibrasWidget();
+                return;
+            }
+            try {
+                const script = document.createElement('script');
+                script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+                script.async = true;
+                script.onload = mountVLibrasWidget;
+                script.onerror = function () {
+                    window.__vlibrasFailed = true;
+                    vlibrasReady = false;
+                };
+                document.body.appendChild(script);
+            } catch (e) {
+                vlibrasReady = false;
+            }
+        }
+
+        function toggleLibrasGuide() {
+            const notice = document.getElementById('libras-notice');
+            const text = document.getElementById('libras-notice-text');
+            const btn = document.getElementById('btn-libras');
+            const vwBtn = document.querySelector('[vw-access-button]');
+
+            if (vlibrasReady && vwBtn) {
+                try { vwBtn.click(); } catch (e) {}
+                text.textContent = 'Intérprete em Libras (VLibras) acionado. Com o painel aberto, toque em qualquer frase ou enunciado para ver a tradução em 3D.';
+            } else {
+                text.textContent = 'O recurso VLibras precisa de conexão com a internet (vlibras.gov.br) e não pôde ser carregado agora. As demais funções do caderno continuam disponíveis.';
+            }
+
+            const show = notice.classList.toggle('hidden') === false;
+            btn.classList.toggle('active', show);
+            btn.setAttribute('aria-pressed', String(show));
+        }
+
+        function closeLibrasNotice() {
+            document.getElementById('libras-notice').classList.add('hidden');
+            const btn = document.getElementById('btn-libras');
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+        }
+
+        /* ============================================================
+           02. UTILITÁRIOS: PORTUGUÊS, POTÊNCIAS, VOZ E ACESSIBILIDADE
+           ============================================================ */
+        function plural(n, s, p) {
+            return Math.abs(n) === 1 ? s : p;
+        }
+
+        function reais(v) {
+            return `R$ ${v}`;
+        }
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function rint(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        const SUP_DIGITS = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+        const SUP_TO_DIGIT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+
+        function sup(n) {
+            return String(n).split('').map((d) => SUP_DIGITS[Number(d)]).join('');
+        }
+
+        function fmt(n) {
+            return Number(n).toLocaleString('pt-BR');
+        }
+
+        function powText(base, exp) {
+            return `${base}${sup(exp)}`;
+        }
+
+        function rootText(n) {
+            return `√${n}`;
+        }
+
+        const FONT_STEPS = [100, 112, 125, 138];
+        let fontIdx = 0;
+
+        function changeFont(delta) {
+            fontIdx = Math.max(0, Math.min(FONT_STEPS.length - 1, fontIdx + delta));
+            const pct = FONT_STEPS[fontIdx];
+            document.documentElement.style.fontSize = `${(16 * pct) / 100}px`;
+            document.getElementById('font-pct').textContent = `${pct}%`;
+        }
+
+        function toggleContrast() {
+            const on = document.body.classList.toggle('high-contrast');
+            const btn = document.getElementById('btn-contrast');
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', String(on));
+        }
+
+        let autoVoice = false;
+
+        function toSpokenPt(str) {
+            let out = String(str)
+                .replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, base, s) => {
+                    const exp = s.split('').map((ch) => SUP_TO_DIGIT[ch]).join('');
+                    return `${base} elevado a ${exp}`;
+                })
+                .replace(/²/g, ' ao quadrado ')
+                .replace(/³/g, ' ao cubo ')
+                .replace(/√(\d+)/g, ' raiz quadrada de $1 ')
+                .replace(/√/g, ' raiz quadrada de ')
+                .replace(/\^/g, ' elevado a ')
+                .replace(/×/g, ' vezes ')
+                .replace(/÷/g, ' dividido por ')
+                .replace(/=/g, ' é igual a ')
+                .replace(/R\$\s*([\d.]+)/g, '$1 reais')
+                .replace(/\+/g, ' mais ')
+                .replace(/−/g, ' menos ')
+                .replace(/\?/g, ' quanto é ');
+            while (/(\d)\.(\d{3})/.test(out)) {
+                out = out.replace(/(\d)\.(\d{3})/g, '$1$2');
+            }
+            return out;
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(toSpokenPt(text));
+                u.lang = 'pt-BR';
+                u.rate = 0.94;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function toggleAutoVoice() {
+            autoVoice = !autoVoice;
+            const btn = document.getElementById('btn-voice');
+            btn.classList.toggle('active', autoVoice);
+            btn.setAttribute('aria-pressed', String(autoVoice));
+            document.getElementById('voice-label').textContent = autoVoice ? 'Voz: ligada' : 'Voz';
+            if (autoVoice) speak('Leitura automática ligada.');
+            else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        /* ============================================================
+           03. PERSISTÊNCIA EM LOCALSTORAGE (SEPARADO POTÊNCIA E RAIZ)
+           ============================================================ */
+        const STORE_KEY = 'caderno_potencias_eja_v1';
+
+        function todayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function emptyProgress() {
+            return {
+                pot: {},  // "base x expoente": { c, w, s }
+                raiz: {}, // "raiz x 2": { c, w, s }
+                total: 0,
+                correct: 0,
+                daily: {},
+                goal: 20
+            };
+        }
+
+        function loadStore() {
+            try {
+                const raw = localStorage.getItem(STORE_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    return {
+                        pot: p.pot || {},
+                        raiz: p.raiz || {},
+                        total: p.total || 0,
+                        correct: p.correct || 0,
+                        daily: p.daily || {},
+                        goal: p.goal || 20
+                    };
+                }
+            } catch (e) {}
+            return emptyProgress();
+        }
+
+        function saveStore() {
+            try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+        }
+
+        let store = loadStore();
+
+        /* ============================================================
+           04. NAVEGAÇÃO ENTRE ABAS
+           ============================================================ */
+        let currentTab = 'estudar';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            ['estudar', 'praticar', 'progresso'].forEach((t) => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('[data-nav]').forEach((btn) => {
+                const active = btn.dataset.nav === tab;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-current', active ? 'page' : 'false');
+            });
+            if (tab === 'progresso') renderProgress();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        /* ============================================================
+           05. ESTRATÉGIAS DE CÁLCULO MENTAL (POTÊNCIA E RAIZ)
+           ============================================================ */
+        const POT_NOTES = {
+            1: { t: 'Sempre 1', d: '1 elevado a qualquer expoente continua 1. A base 1 não cresce.' },
+            2: { t: 'Dobre a cada passo', d: '2¹ = 2, 2² = 4, 2³ = 8, 2⁴ = 16. Cada expoente dobra o anterior.' },
+            3: { t: 'Multiplique por 3', d: 'Cada passo multiplica por 3: 3, 9, 27, 81. Use a tabuada do 3 como apoio.' },
+            4: { t: 'Quadrados de quadrados', d: '4² = 16 e 4³ = 64. Cada expoente multiplica o anterior por 4.' },
+            5: { t: 'Termina em 5', d: 'Potências de 5 terminam em 5: 5, 25, 125, 625. O final é sempre 5.' },
+            6: { t: 'Termina em 6', d: 'Potências de 6 terminam em 6: 6, 36, 216, 1296. O final é sempre 6.' },
+            7: { t: 'Cresce rápido', d: '7² = 49 e 7³ = 343. Use os quadrados como apoio para os cubos.' },
+            8: { t: 'Dobre três vezes', d: '8 = 2³. Então 8² = 64 e 8³ = 512. Dobre o anterior três vezes.' },
+            9: { t: 'Perto de 10', d: '9² = 81 e 9³ = 729. Compare com as potências de 10 e tire um pouco.' },
+            10: { t: 'Um seguido de zeros', d: '10 elevado a n é 1 seguido de n zeros. Ex.: 10³ = 1000.' }
+        };
+
+        const RAIZ_NOTES = {
+            1: { t: 'Raiz de 1', d: '√1 = 1, pois 1 × 1 = 1. A raiz de 1 é sempre 1.' },
+            2: { t: 'Raiz de 4', d: '√4 = 2, pois 2 × 2 = 4. É a metade de 4.' },
+            3: { t: 'Raiz de 9', d: '√9 = 3, pois 3 × 3 = 9. Use a tabuada do 3.' },
+            4: { t: 'Raiz de 16', d: '√16 = 4, pois 4 × 4 = 16. É a metade da metade de 16.' },
+            5: { t: 'Raiz de 25', d: '√25 = 5, pois 5 × 5 = 25. O resultado termina em 5.' },
+            6: { t: 'Raiz de 36', d: '√36 = 6, pois 6 × 6 = 36. O resultado termina em 6.' },
+            7: { t: 'Raiz de 49', d: '√49 = 7, pois 7 × 7 = 49. Fica entre 7 × 5 e 7 × 9.' },
+            8: { t: 'Raiz de 64', d: '√64 = 8, pois 8 × 8 = 64. Também é 2⁶.' },
+            9: { t: 'Raiz de 81', d: '√81 = 9, pois 9 × 9 = 81. Fica perto de 10² = 100.' },
+            10: { t: 'Raiz de 100', d: '√100 = 10, pois 10 × 10 = 100. É 1 seguido de dois zeros.' }
+        };
+
+        const SQUARE_NOTES = {
+            1: 'O resultado é sempre 1.',
+            2: 'É o dobro de 2.',
+            3: 'É o dobro de 3 (6) mais 3.',
+            4: 'É o dobro do dobro de 4.',
+            5: 'O resultado termina em 5.',
+            6: 'É 5 × 6 = 30 mais 6.',
+            7: 'É 7 × 5 = 35 mais 7 × 2 = 14.',
+            8: 'É 8 × 10 = 80 menos 8 × 2 = 16.',
+            9: 'É 9 × 10 = 90 menos 9.',
+            10: 'É um seguido de dois zeros.'
+        };
+
+        function powerExplain(a, e) {
+            const r = a ** e;
+            if (e === 1) return `${a} elevado a 1 é o próprio ${a}.`;
+            if (e === 2) return `Quadrado de ${a}: ${a} × ${a} = ${fmt(r)}. ${SQUARE_NOTES[a] || ''}`.trim();
+            if (e === 3) return `Cubo de ${a}: ${a} × ${a} × ${a} = ${fmt(r)}. Multiplique ${a} × ${a} e depois por ${a}.`;
+            const factors = Array(e).fill(a).join(' × ');
+            return `${a}${sup(e)} significa multiplicar ${a} por ele mesmo ${e} vezes: ${factors} = ${fmt(r)}.`;
+        }
+
+        function powerHint(a, e) {
+            if (e === 1) return 'Qualquer número elevado a 1 é ele mesmo.';
+            if (e === 2) return `Pense em ${a} × ${a}. ${SQUARE_NOTES[a] || ''}`.trim();
+            if (e === 3) return `Pense em ${a} × ${a} × ${a}. Comece por ${a} × ${a} = ${a * a}.`;
+            return `Multiplique ${a} por ele mesmo ${e} vezes. Comece por ${a}² = ${a * a}.`;
+        }
+
+        function rootExplain(r) {
+            const n = r * r;
+            if (r === 1) return '√1 = 1, pois 1 × 1 = 1.';
+            return `√${n} = ${r}, pois ${r} × ${r} = ${n}.`;
+        }
+
+        function rootHint(r) {
+            const n = r * r;
+            if (r === 1) return 'A raiz de 1 é 1.';
+            return `Pense em ${r} × ${r} = ${n}.`;
+        }
+
+        /* ============================================================
+           06. ABA 01: ESTUDAR
+           ============================================================ */
+        let studyOp = 'pot';
+        let studyNum = 2;
+        let studySec = 2;
+        let hideAnswers = false;
+        let revealedSet = new Set();
+
+        function setStudyOp(op) {
+            studyOp = op;
+            revealedSet.clear();
+            document.getElementById('view-estudar').setAttribute('data-op', op);
+            document.getElementById('study-op-pot').classList.toggle('active', op === 'pot');
+            document.getElementById('study-op-raiz').classList.toggle('active', op === 'raiz');
+            document.getElementById('study-op-pot').setAttribute('aria-selected', String(op === 'pot'));
+            document.getElementById('study-op-raiz').setAttribute('aria-selected', String(op === 'raiz'));
+            renderStudy();
+        }
+
+        function toggleFlashcard() {
+            hideAnswers = !hideAnswers;
+            revealedSet.clear();
+            document.getElementById('flashcard-label').textContent = hideAnswers ? 'Mostrar respostas' : 'Esconder respostas';
+            renderStudyList();
+        }
+
+        function renderStudy() {
+            const isPot = studyOp === 'pot';
+            document.getElementById('study-strip-label').textContent = isPot ? 'Base de 1 a 10' : 'Raízes de 1 a 10';
+            document.getElementById('study-list-heading').textContent = isPot ? `Potências de ${studyNum}` : 'Raízes de 1 a 10';
+
+            const note = isPot ? POT_NOTES[studyNum] : RAIZ_NOTES[studyNum];
+            document.getElementById('study-trick-title').textContent = note.t;
+            document.getElementById('study-trick-text').textContent = note.d;
+
+            const strip = document.getElementById('study-num-strip');
+            strip.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `num-chip${i === studyNum ? ' active' : ''}`;
+                b.textContent = isPot ? String(i) : `√${i * i}`;
+                b.onclick = () => {
+                    studyNum = i;
+                    revealedSet.clear();
+                    renderStudy();
+                };
+                strip.appendChild(b);
+            }
+
+            renderStudyList();
+            renderStudyExplain();
+            renderFullMatrix();
+            renderLab();
+        }
+
+        function speakStudyTrick() {
+            const note = studyOp === 'pot' ? POT_NOTES[studyNum] : RAIZ_NOTES[studyNum];
+            const head = studyOp === 'pot' ? `Potências de ${studyNum}.` : `Raiz quadrada de ${studyNum * studyNum}.`;
+            speak(`${head} ${note.t}. ${note.d}`);
+        }
+
+        function renderStudyList() {
+            const box = document.getElementById('study-facts-list');
+            box.innerHTML = '';
+            const isPot = studyOp === 'pot';
+
+            for (let i = 1; i <= 10; i++) {
+                const key = isPot ? `${studyNum}-${i}` : `${i}-2`;
+                const masked = hideAnswers && !revealedSet.has(key);
+                const left = isPot ? `${studyNum}${sup(i)} =` : `√${i * i} =`;
+                const val = isPot ? studyNum ** i : i;
+                const selected = isPot ? studySec === i : studyNum === i;
+                const spoken = isPot
+                    ? `${studyNum} elevado a ${i} é igual a ${val}.`
+                    : `A raiz quadrada de ${i * i} é igual a ${i}.`;
+
+                const row = document.createElement('div');
+                row.className = `fact-item${selected ? ' selected' : ''}`;
+                row.setAttribute('role', 'button');
+                row.setAttribute('tabindex', '0');
+                row.onclick = () => {
+                    if (hideAnswers) revealedSet.add(key);
+                    if (isPot) {
+                        studySec = i;
+                        renderStudyList();
+                        renderStudyExplain();
+                    } else {
+                        studyNum = i;
+                        renderStudy();
+                    }
+                };
+                row.onkeydown = (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+                };
+
+                const valueClass = !masked && String(val).length > 6 ? 'fact-res long' : (masked ? 'fact-mask' : 'fact-res');
+                row.innerHTML = `
+                    <div class="fact-eq">
+                        <span class="fact-dot" aria-hidden="true"></span>
+                        <span>${left}</span>
+                        <span class="${valueClass}">${masked ? '?' : fmt(val)}</span>
+                    </div>
+                    <button type="button" class="btn-icon" style="min-height:38px; min-width:38px;" aria-label="Ouvir ${spoken}"
+                        onclick="event.stopPropagation(); speak('${spoken}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                        </svg>
+                    </button>
+                `;
+                box.appendChild(row);
+            }
+        }
+
+        function renderStudyExplain() {
+            const container = document.getElementById('explain-content');
+            if (studyOp === 'pot') {
+                const a = studyNum, e = studySec, r = a ** e;
+                document.getElementById('explain-eq').innerHTML = `${a}${sup(e)} = <span style="color:var(--accent)">${fmt(r)}</span>`;
+
+                let visual = '';
+                if (e === 2) {
+                    let dots = '';
+                    for (let k = 0; k < a * a; k++) dots += '<span class="dot-pt"></span>';
+                    visual = `
+                        <div class="explain-block">
+                            <span class="label-meta">Visual (${a} ${plural(a, 'linha', 'linhas')} de ${a})</span>
+                            <div class="dot-matrix" style="grid-template-columns: repeat(${a}, 11px);" aria-label="${a} linhas de ${a} pontos">${dots}</div>
+                        </div>
+                    `;
+                } else if (e === 3) {
+                    visual = `
+                        <div class="explain-block">
+                            <span class="label-meta">Visual (cubo)</span>
+                            <p>Um cubo de aresta ${a} tem ${a} × ${a} × ${a} = ${fmt(r)} cubinhos.</p>
+                            <span class="cube-visual" aria-hidden="true">${a}³</span>
+                        </div>
+                    `;
+                } else {
+                    let ladder = '';
+                    for (let k = 1; k <= e; k++) {
+                        ladder += `
+                            <div class="power-ladder-row${k === e ? ' current' : ''}">
+                                <span>${a}${sup(k)}</span>
+                                <span>${fmt(a ** k)}</span>
+                            </div>
+                        `;
+                    }
+                    visual = `
+                        <div class="explain-block">
+                            <span class="label-meta">Escada de potências</span>
+                            <div class="power-ladder">${ladder}</div>
+                        </div>
+                    `;
+                }
+
+                const practiceText = e === 1
+                    ? `Qualquer número elevado a 1 é ele mesmo: ${a}¹ = ${a}.`
+                    : e === 2
+                        ? `Um terreno quadrado de ${a} m de lado tem ${a} × ${a} = ${fmt(r)} m².`
+                        : e === 3
+                            ? `Uma caixa cúbica de ${a} cm de aresta tem ${a} × ${a} × ${a} = ${fmt(r)} cm³.`
+                            : `Uma senha com ${e} posições e ${a} opções por posição tem ${fmt(r)} combinações.`;
+
+                const inverseText = e === 1
+                    ? 'O expoente 1 não altera a base. A potência é o próprio número.'
+                    : e === 2
+                        ? `Como ${a} × ${a} = ${fmt(r)}, a raiz quadrada de ${fmt(r)} é ${a}: √${fmt(r)} = ${a}.`
+                        : e === 3
+                            ? `Como ${a} × ${a} × ${a} = ${fmt(r)}, o cubo de ${a} é ${fmt(r)}. A raiz cúbica de ${fmt(r)} é ${a}.`
+                            : `A potência e a divisão se relacionam: ${fmt(r)} ÷ ${a} = ${fmt(a ** (e - 1))}.`;
+
+                container.innerHTML = `
+                    <div class="explain-block">
+                        <span class="label-meta">Como pensar</span>
+                        <p><strong>${powerExplain(a, e)}</strong></p>
+                    </div>
+                    <div class="explain-block">
+                        <span class="label-meta">Na prática</span>
+                        <p>${practiceText}</p>
+                    </div>
+                    <div class="explain-block">
+                        <span class="label-meta">Relação inversa</span>
+                        <p>${inverseText}</p>
+                    </div>
+                    ${visual}
+                `;
+            } else {
+                const r = studyNum, n = r * r;
+                document.getElementById('explain-eq').innerHTML = `√${n} = <span style="color:var(--accent)">${r}</span>`;
+
+                let dots = '';
+                for (let k = 0; k < n; k++) dots += '<span class="dot-pt"></span>';
+
+                container.innerHTML = `
+                    <div class="explain-block">
+                        <span class="label-meta">Como pensar</span>
+                        <p><strong>${rootExplain(r)}</strong></p>
+                    </div>
+                    <div class="explain-block">
+                        <span class="label-meta">Na prática</span>
+                        <p>Um terreno quadrado com ${fmt(n)} m² de área tem ${r} m de lado.</p>
+                    </div>
+                    <div class="explain-block">
+                        <span class="label-meta">Relação inversa</span>
+                        <p>${r}² = ${r} × ${r} = ${fmt(n)}. Por isso, √${fmt(n)} = ${r}.</p>
+                    </div>
+                    <div class="explain-block">
+                        <span class="label-meta">Visual (${r} ${plural(r, 'linha', 'linhas')} de ${r})</span>
+                        <div class="dot-matrix" style="grid-template-columns: repeat(${r}, 11px);" aria-label="${r} linhas de ${r} pontos">${dots}</div>
+                    </div>
+                `;
+            }
+        }
+
+        function speakStudyExplain() {
+            if (studyOp === 'pot') {
+                const a = studyNum, e = studySec;
+                speak(`${a} elevado a ${e} é igual a ${a ** e}. ${powerExplain(a, e)}`);
+            } else {
+                const r = studyNum;
+                speak(`A raiz quadrada de ${r * r} é igual a ${r}. ${rootExplain(r)}`);
+            }
+        }
+
+        function renderFullMatrix() {
+            const g = document.getElementById('study-full-matrix');
+            const isPot = studyOp === 'pot';
+            g.innerHTML = '';
+            g.className = 'matrix-11';
+
+            const c0 = document.createElement('div');
+            c0.className = 'm-head m-corner';
+            c0.textContent = isPot ? '^' : '×';
+            g.appendChild(c0);
+
+            for (let c = 1; c <= 10; c++) {
+                const h = document.createElement('div');
+                h.className = 'm-head';
+                h.textContent = c;
+                g.appendChild(h);
+            }
+
+            for (let r = 1; r <= 10; r++) {
+                const rh = document.createElement('div');
+                rh.className = 'm-head';
+                rh.textContent = r;
+                g.appendChild(rh);
+
+                for (let c = 1; c <= 10; c++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    if (isPot) {
+                        btn.className = 'm-cell power-cell';
+                        btn.textContent = `${r}${sup(c)}`;
+                        btn.title = `${r}${sup(c)} = ${fmt(r ** c)}`;
+                        btn.setAttribute('aria-label', `${r} elevado a ${c} é igual a ${r ** c}`);
+                        btn.onclick = () => {
+                            setStudyOp('pot');
+                            studyNum = r;
+                            studySec = c;
+                            renderStudy();
+                        };
+                    } else {
+                        if (r === c) {
+                            btn.className = 'm-cell is-square';
+                            btn.textContent = r * c;
+                            btn.title = `Quadrado ${r}² = ${r * r}. Toque para estudar a raiz.`;
+                            btn.setAttribute('aria-label', `Quadrado de ${r} é ${r * r}. Toque para estudar a raiz quadrada.`);
+                            btn.onclick = () => {
+                                setStudyOp('raiz');
+                                studyNum = r;
+                                renderStudy();
+                            };
+                        } else {
+                            btn.className = 'm-cell is-muted';
+                            btn.textContent = r * c;
+                            btn.disabled = true;
+                            btn.setAttribute('aria-hidden', 'true');
+                        }
+                    }
+                    g.appendChild(btn);
+                }
+            }
+
+            document.getElementById('study-table-title').textContent = isPot
+                ? 'Tabela completa de potências'
+                : 'Quadrados perfeitos na diagonal';
+            document.getElementById('study-table-note').textContent = isPot
+                ? 'Cada célula mostra a potência. Toque para ver o valor e a explicação.'
+                : 'A diagonal destacada reúne os quadrados perfeitos. Toque em um deles para estudar a raiz quadrada.';
+        }
+
+        function stepLab(which, delta) {
+            if (which === 'a') {
+                const el = document.getElementById('lab-a');
+                const max = studyOp === 'raiz' ? 100 : 10;
+                const v = Math.max(1, Math.min(max, (parseInt(el.value, 10) || 1) + delta));
+                el.value = v;
+            } else {
+                const el = document.getElementById('lab-b');
+                const v = Math.max(1, Math.min(10, (parseInt(el.value, 10) || 1) + delta));
+                el.value = v;
+            }
+            renderLab();
+        }
+
+        function renderLab() {
+            const isPot = studyOp === 'pot';
+            const aEl = document.getElementById('lab-a');
+            const bEl = document.getElementById('lab-b');
+            let a = parseInt(aEl.value, 10);
+            let b = parseInt(bEl.value, 10);
+            if (isNaN(a) || a < 1) a = 1;
+            if (a > (isPot ? 10 : 100)) a = isPot ? 10 : 100;
+            if (isNaN(b) || b < 1) b = 1;
+            if (b > 10) b = 10;
+            aEl.value = a;
+            bEl.value = b;
+            aEl.max = isPot ? 10 : 100;
+
+            document.getElementById('lab-a-label').textContent = isPot ? 'Base (1 a 10)' : 'Radicando (1 a 100)';
+            document.getElementById('lab-b-wrap').classList.toggle('hidden', !isPot);
+            document.querySelector('.lab-grid').classList.toggle('single', !isPot);
+
+            const result = document.getElementById('lab-result');
+            if (isPot) {
+                const r = a ** b;
+                const expansion = b <= 6 ? Array(b).fill(a).join(' × ') : `${a} × ... × ${a} (${b} fatores)`;
+                const kind = b === 2 ? 'quadrado' : b === 3 ? 'cubo' : `potência de expoente ${b}`;
+                result.innerHTML = `
+                    <div class="lab-readout">
+                        <div class="readout-box">
+                            <span class="label-meta">Potência</span>
+                            <div class="readout-val">${a}${sup(b)}</div>
+                        </div>
+                        <div class="readout-box">
+                            <span class="label-meta">Resultado</span>
+                            <div class="readout-val">${fmt(r)}</div>
+                        </div>
+                    </div>
+                    <p style="margin:0; font-size:0.94rem;">${a}${sup(b)} é o ${kind}: ${expansion} = ${fmt(r)}.</p>
+                    ${b === 2 ? `<p style="margin:0; font-size:0.94rem;">A raiz quadrada de ${fmt(r)} é ${a}, pois ${a} × ${a} = ${fmt(r)}.</p>` : ''}
+                `;
+            } else {
+                const n = a;
+                const r = Math.floor(Math.sqrt(n));
+                const exact = r * r === n;
+                const next = r + 1;
+                const nearest = (n - r * r <= next * next - n) ? r : next;
+                const boxes = exact
+                    ? `
+                        <div class="readout-box">
+                            <span class="label-meta">Raiz</span>
+                            <div class="readout-val">${r}</div>
+                        </div>
+                        <div class="readout-box">
+                            <span class="label-meta">Quadrado</span>
+                            <div class="readout-val">${fmt(n)}</div>
+                        </div>
+                    `
+                    : `
+                        <div class="readout-box">
+                            <span class="label-meta">Fica entre</span>
+                            <div class="readout-val">${r} e ${next}</div>
+                        </div>
+                        <div class="readout-box">
+                            <span class="label-meta">Mais próximo</span>
+                            <div class="readout-val">${nearest}</div>
+                        </div>
+                    `;
+                result.innerHTML = `
+                    <div class="lab-readout">${boxes}</div>
+                    <p style="margin:0; font-size:0.94rem;">${exact
+                        ? `√${n} = ${r}, pois ${r} × ${r} = ${n}.`
+                        : `√${n} não é exata: ${r} × ${r} = ${r * r} e ${next} × ${next} = ${next * next}. O inteiro mais próximo é ${nearest}.`}</p>
+                `;
+            }
+        }
+
+        /* ============================================================
+           07. ABA 02: PRATICAR (MOTOR PROCEDURAL + TECLADO BRAUN)
+           ============================================================ */
+        const STYLES = [
+            { id: 'direct', name: 'Conta direta', desc: 'Cálculo direto de potência ou raiz quadrada.' },
+            { id: 'daily', name: 'Dia a dia', desc: 'Áreas, volumes, terrenos, caixas e senhas.' },
+            { id: 'estimate', name: 'Estimativa', desc: 'Aproximar resultados e localizar raízes entre inteiros.' },
+            { id: 'complete', name: 'Complete a conta', desc: 'Descubra a base, o expoente ou o radicando.' }
+        ];
+
+        let pracOp = 'pot';
+        let pracNums = new Set([2, 3, 4, 5]);
+        let pracExps = new Set([2, 3]);
+        let pracStyles = new Set(['direct', 'daily', 'estimate', 'complete']);
+        let weakFocus = null;
+        let round = null;
+
+        function setPracOp(op) {
+            pracOp = op;
+            document.getElementById('view-praticar').setAttribute('data-op', op === 'raiz' ? 'raiz' : 'pot');
+            ['pot', 'raiz', 'mixed'].forEach((o) => {
+                document.getElementById(`p-op-${o}`).classList.toggle('active', o === op);
+            });
+            document.getElementById('prac-exp-wrap').classList.toggle('hidden', op === 'raiz');
+            document.getElementById('prac-num-label').textContent = op === 'raiz'
+                ? 'Raízes'
+                : op === 'mixed'
+                    ? 'Bases / raízes'
+                    : 'Bases';
+            renderPracSetup();
+        }
+
+        function applyPreset(p) {
+            weakFocus = null;
+            if (p === 'easy') pracNums = new Set([2, 3, 4, 5]);
+            else if (p === 'med') pracNums = new Set([6, 7, 8]);
+            else if (p === 'hard') pracNums = new Set([9, 10]);
+            else pracNums = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            renderPracSetup();
+        }
+
+        function applyExpPreset(p) {
+            weakFocus = null;
+            if (p === 'square') pracExps = new Set([2]);
+            else if (p === 'cube') pracExps = new Set([3]);
+            else if (p === 'both') pracExps = new Set([2, 3]);
+            else pracExps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            renderPracSetup();
+        }
+
+        function renderPracSetup() {
+            const grid = document.getElementById('prac-num-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `num-chip${pracNums.has(i) ? ' active' : ''}`;
+                b.textContent = pracOp === 'raiz' ? `√${i * i}` : String(i);
+                b.onclick = () => {
+                    weakFocus = null;
+                    if (pracNums.has(i)) {
+                        if (pracNums.size > 1) pracNums.delete(i);
+                    } else {
+                        pracNums.add(i);
+                    }
+                    renderPracSetup();
+                };
+                grid.appendChild(b);
+            }
+
+            const expGrid = document.getElementById('prac-exp-grid');
+            expGrid.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `num-chip${pracExps.has(i) ? ' active' : ''}`;
+                b.textContent = String(i);
+                b.setAttribute('aria-label', `Expoente ${i}`);
+                b.onclick = () => {
+                    weakFocus = null;
+                    if (pracExps.has(i)) {
+                        if (pracExps.size > 1) pracExps.delete(i);
+                    } else {
+                        pracExps.add(i);
+                    }
+                    renderPracSetup();
+                };
+                expGrid.appendChild(b);
+            }
+
+            const sGrid = document.getElementById('prac-style-grid');
+            sGrid.innerHTML = '';
+            STYLES.forEach((s) => {
+                const on = pracStyles.has(s.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `check-tile${on ? ' active' : ''}`;
+                btn.onclick = () => {
+                    if (pracStyles.has(s.id)) {
+                        if (pracStyles.size > 1) pracStyles.delete(s.id);
+                    } else {
+                        pracStyles.add(s.id);
+                    }
+                    renderPracSetup();
+                };
+                btn.innerHTML = `
+                    <div>
+                        <strong style="display:block; font-size:0.94rem;">${s.name}</strong>
+                        <span class="muted" style="font-size:0.82rem;">${s.desc}</span>
+                    </div>
+                    <span class="state-dot" aria-hidden="true"></span>
+                `;
+                sGrid.appendChild(btn);
+            });
+        }
+
+        function weightedPick(list, op) {
+            const sum = list.reduce((acc, x) => acc + x.w, 0);
+            let r = Math.random() * sum;
+            for (const x of list) {
+                r -= x.w;
+                if (r <= 0) return { op, a: x.a, b: x.b, isRetry: false };
+            }
+            const first = list[0];
+            return { op, a: first.a, b: first.b, isRetry: false };
+        }
+
+        function pickNextTask(last) {
+            round.retryQueue.forEach((item) => item.wait--);
+            const idx = round.retryQueue.findIndex((item) => item.wait <= 0);
+            if (idx !== -1) {
+                const item = round.retryQueue.splice(idx, 1)[0];
+                return { op: item.op, a: item.a, b: item.b, isRetry: true };
+            }
+
+            if (weakFocus && weakFocus.length > 0 && Math.random() < 0.78) {
+                const pool = weakFocus.filter((f) => !last || !(f.op === last.op && f.a === last.a && f.b === last.b));
+                if (pool.length > 0) {
+                    const f = pick(pool);
+                    return { op: f.op, a: f.a, b: f.b, isRetry: false };
+                }
+            }
+
+            const op = pracOp === 'mixed' ? (Math.random() < 0.5 ? 'pot' : 'raiz') : pracOp;
+
+            if (op === 'pot') {
+                const bases = Array.from(pracNums);
+                const exps = Array.from(pracExps);
+                const bucket = store.pot;
+                const list = [];
+                bases.forEach((a) => {
+                    exps.forEach((b) => {
+                        if (last && last.op === 'pot' && last.a === a && last.b === b && bases.length * exps.length > 1) return;
+                        const st = bucket[`${a}x${b}`];
+                        let w = 4;
+                        if (st) {
+                            if (st.w > 0 && st.s === 0) w = 9;
+                            else if (st.s >= 2 && st.c >= 2) w = 1;
+                            else w = 3;
+                        }
+                        list.push({ a, b, w });
+                    });
+                });
+                if (list.length === 0) list.push({ a: bases[0], b: exps[0], w: 1 });
+                return weightedPick(list, 'pot');
+            }
+
+            const roots = Array.from(pracNums);
+            const bucket = store.raiz;
+            const list = [];
+            roots.forEach((a) => {
+                if (last && last.op === 'raiz' && last.a === a && roots.length > 1) return;
+                const st = bucket[`${a}x2`];
+                let w = 4;
+                if (st) {
+                    if (st.w > 0 && st.s === 0) w = 9;
+                    else if (st.s >= 2 && st.c >= 2) w = 1;
+                    else w = 3;
+                }
+                list.push({ a, b: 2, w });
+            });
+            if (list.length === 0) list.push({ a: roots[0], b: 2, w: 1 });
+            return weightedPick(list, 'raiz');
+        }
+
+        function estimateOptions(value) {
+            const delta = Math.max(1, Math.round(Math.abs(value) * 0.25));
+            const set = new Set([value]);
+            let d = delta;
+            while (set.size < 3) {
+                if (value - d >= 1) set.add(value - d);
+                if (set.size < 3) set.add(value + d);
+                d++;
+            }
+            return Array.from(set).sort((x, y) => x - y);
+        }
+
+        function potDirect(a, e, isRetry) {
+            const r = a ** e;
+            return {
+                op: 'pot', a, b: e, isRetry,
+                inputType: 'single',
+                tag: 'Potência · Conta direta',
+                story: '',
+                prompt: `${a}${sup(e)} = ?`,
+                isTextPrompt: false,
+                speech: `Quanto é ${a} elevado a ${e}?`,
+                answer: r,
+                hint: powerHint(a, e),
+                explain: `${a}${sup(e)} = ${fmt(r)}. ${powerExplain(a, e)}`
+            };
+        }
+
+        function potDaily(a, e, isRetry) {
+            const r = a ** e;
+            if (e === 1) {
+                return {
+                    ...potDirect(a, e, isRetry),
+                    tag: 'Potência · Expoente 1',
+                    story: 'Qualquer número elevado a 1 continua ele mesmo.',
+                    isTextPrompt: false
+                };
+            }
+            let sc;
+            if (e === 2) {
+                sc = pick([
+                    {
+                        tag: 'Dia a dia · Terreno',
+                        story: `Um terreno quadrado tem ${a} m de lado.`,
+                        prompt: 'Qual é a área em metros quadrados?'
+                    },
+                    {
+                        tag: 'Dia a dia · Parede',
+                        story: `Uma parede quadrada tem ${a} fileiras de ${a} azulejos.`,
+                        prompt: 'Quantos azulejos serão usados?'
+                    },
+                    {
+                        tag: 'Dia a dia · Praça',
+                        story: `Uma praça quadrada tem ${a} metros de lado e será toda gramada.`,
+                        prompt: 'Quantos metros quadrados de grama serão necessários?'
+                    }
+                ]);
+            } else if (e === 3) {
+                sc = pick([
+                    {
+                        tag: 'Dia a dia · Caixa',
+                        story: `Uma caixa cúbica tem ${a} cm de aresta.`,
+                        prompt: 'Qual é o volume em centímetros cúbicos?'
+                    },
+                    {
+                        tag: 'Dia a dia · Reservatório',
+                        story: `Um reservatório cúbico tem ${a} m de aresta.`,
+                        prompt: 'Quantos metros cúbicos cabem no reservatório?'
+                    }
+                ]);
+            } else {
+                sc = pick([
+                    {
+                        tag: 'Dia a dia · Senha',
+                        story: `Uma senha tem ${e} posições e cada posição aceita ${a} símbolos diferentes.`,
+                        prompt: 'Quantas senhas diferentes podem ser formadas?'
+                    },
+                    {
+                        tag: 'Dia a dia · Cadeado',
+                        story: `Um cadeado tem ${e} discos e cada disco tem ${a} símbolos.`,
+                        prompt: 'Quantas combinações o cadeado permite?'
+                    }
+                ]);
+            }
+            return {
+                op: 'pot', a, b: e, isRetry,
+                inputType: 'single',
+                tag: sc.tag,
+                story: sc.story,
+                prompt: sc.prompt,
+                isTextPrompt: true,
+                speech: `${sc.story} ${sc.prompt}`,
+                answer: r,
+                hint: `Calcule ${a}${sup(e)}. ${powerHint(a, e)}`,
+                explain: `${a}${sup(e)} = ${fmt(r)}. ${powerExplain(a, e)}`
+            };
+        }
+
+        function potComplete(a, e, isRetry) {
+            const r = a ** e;
+            const hideBase = e === 1 ? true : Math.random() < 0.5;
+            if (hideBase) {
+                return {
+                    op: 'pot', a, b: e, isRetry,
+                    inputType: 'single',
+                    tag: 'Complete a conta',
+                    story: 'Informe a base que completa a potência.',
+                    prompt: `?${sup(e)} = ${fmt(r)}`,
+                    isTextPrompt: false,
+                    speech: `Qual número elevado a ${e} é igual a ${r}?`,
+                    answer: a,
+                    hint: `Que número multiplicado por ele mesmo ${e} ${plural(e, 'vez', 'vezes')} dá ${fmt(r)}?`,
+                    explain: `Como ${a}${sup(e)} = ${fmt(r)}, a base é ${a}.`
+                };
+            }
+            return {
+                op: 'pot', a, b: e, isRetry,
+                inputType: 'single',
+                tag: 'Complete a conta',
+                story: 'Informe o expoente que completa a potência.',
+                prompt: `${a}^? = ${fmt(r)}`,
+                isTextPrompt: false,
+                speech: `${a} elevado a qual número é igual a ${r}?`,
+                answer: e,
+                hint: `Quantas vezes você multiplica ${a} para chegar a ${fmt(r)}?`,
+                explain: `Como ${a}${sup(e)} = ${fmt(r)}, o expoente é ${e}.`
+            };
+        }
+
+        function potEstimate(a, e, isRetry) {
+            const r = a ** e;
+            if (Math.random() < 0.5) {
+                const up = Math.random() < 0.5;
+                const delta = Math.max(1, Math.round(Math.abs(r) * 0.2));
+                const threshold = up ? r + delta : Math.max(1, r - delta);
+                const yes = r > threshold;
+                return {
+                    op: 'pot', a, b: e, isRetry,
+                    inputType: 'options',
+                    tag: 'Estimativa · Comparação',
+                    story: `Sem fazer a conta no papel, compare ${a}${sup(e)} com ${fmt(threshold)}.`,
+                    prompt: `O resultado de ${a}${sup(e)} é maior que ${fmt(threshold)}?`,
+                    isTextPrompt: true,
+                    speech: `O resultado de ${a} elevado a ${e} é maior que ${threshold}?`,
+                    answer: yes ? 'sim' : 'nao',
+                    options: [
+                        { label: 'Sim, é maior', value: 'sim' },
+                        { label: 'Não, é menor ou igual', value: 'nao' }
+                    ],
+                    hint: `Estime ${a}${sup(e)}. ${powerHint(a, e)}`,
+                    explain: `${a}${sup(e)} = ${fmt(r)}, que ${yes ? 'é maior' : 'não é maior'} que ${fmt(threshold)}.`
+                };
+            }
+            const vals = estimateOptions(r);
+            return {
+                op: 'pot', a, b: e, isRetry,
+                inputType: 'options',
+                tag: 'Estimativa · Aproximação',
+                story: 'Sem fazer a conta no papel, estime o resultado.',
+                prompt: `${a}${sup(e)} fica mais perto de qual valor?`,
+                isTextPrompt: true,
+                speech: `${a} elevado a ${e} fica mais perto de ${vals[0]}, ${vals[1]} ou ${vals[2]}?`,
+                answer: String(r),
+                options: vals.map((v) => ({ label: fmt(v), value: String(v) })),
+                hint: powerHint(a, e),
+                explain: `${a}${sup(e)} = ${fmt(r)}, que fica mais perto de ${fmt(r)}.`
+            };
+        }
+
+        function raizDirect(a, isRetry) {
+            const n = a * a;
+            return {
+                op: 'raiz', a, b: 2, isRetry,
+                inputType: 'single',
+                tag: 'Raiz quadrada · Conta direta',
+                story: '',
+                prompt: `√${n} = ?`,
+                isTextPrompt: false,
+                speech: `Quanto é a raiz quadrada de ${n}?`,
+                answer: a,
+                hint: rootHint(a),
+                explain: `${rootExplain(a)}`
+            };
+        }
+
+        function raizDaily(a, isRetry) {
+            const n = a * a;
+            const sc = pick([
+                {
+                    tag: 'Dia a dia · Terreno',
+                    story: `Um terreno quadrado tem ${fmt(n)} m² de área.`,
+                    prompt: 'Qual é a medida do lado em metros?'
+                },
+                {
+                    tag: 'Dia a dia · Sala',
+                    story: `Uma sala quadrada tem ${fmt(n)} m² de piso.`,
+                    prompt: 'Qual é a medida do lado da sala?'
+                },
+                {
+                    tag: 'Dia a dia · Placa',
+                    story: `Uma placa quadrada tem ${fmt(n)} cm² de área.`,
+                    prompt: 'Qual é a medida do lado em centímetros?'
+                },
+                {
+                    tag: 'Dia a dia · Jardim',
+                    story: `Um jardim quadrado recebeu ${fmt(n)} mudas em fileiras iguais.`,
+                    prompt: 'Quantas mudas há em cada fileira?'
+                },
+                {
+                    tag: 'Dia a dia · Azulejos',
+                    story: `Uma parede quadrada foi coberta com ${fmt(n)} azulejos em fileiras iguais.`,
+                    prompt: 'Quantos azulejos há em cada fileira?'
+                }
+            ]);
+            return {
+                op: 'raiz', a, b: 2, isRetry,
+                inputType: 'single',
+                tag: sc.tag,
+                story: sc.story,
+                prompt: sc.prompt,
+                isTextPrompt: true,
+                speech: `${sc.story} ${sc.prompt}`,
+                answer: a,
+                hint: `Procure o número que multiplicado por ele mesmo dá ${fmt(n)}. ${rootHint(a)}`,
+                explain: `${a} × ${a} = ${fmt(n)}, então o lado é ${a}. ${rootExplain(a)}`
+            };
+        }
+
+        function raizComplete(a, isRetry) {
+            const n = a * a;
+            if (Math.random() < 0.5) {
+                return {
+                    op: 'raiz', a, b: 2, isRetry,
+                    inputType: 'single',
+                    tag: 'Complete a conta',
+                    story: 'Informe o radicando que completa a raiz.',
+                    prompt: `√? = ${a}`,
+                    isTextPrompt: false,
+                    speech: `A raiz quadrada de qual número é igual a ${a}?`,
+                    answer: n,
+                    hint: `Eleve ${a} ao quadrado: ${a} × ${a}.`,
+                    explain: `Como ${a} × ${a} = ${fmt(n)}, o radicando é ${fmt(n)}.`
+                };
+            }
+            return {
+                op: 'raiz', a, b: 2, isRetry,
+                inputType: 'single',
+                tag: 'Complete a conta',
+                story: 'Informe a raiz que completa o quadrado.',
+                prompt: `?² = ${fmt(n)}`,
+                isTextPrompt: false,
+                speech: `Qual número ao quadrado é igual a ${n}?`,
+                answer: a,
+                hint: `Qual número vezes ele mesmo dá ${fmt(n)}?`,
+                explain: `Como ${a} × ${a} = ${fmt(n)}, a raiz é ${a}.`
+            };
+        }
+
+        function raizEstimate(a, isRetry) {
+            const n = a * a;
+            const m = n + rint(1, 2 * a);
+            const next = a + 1;
+            if (Math.random() < 0.5) {
+                const options = [
+                    { label: `${a} e ${next}`, value: `${a}-${next}` },
+                    { label: `${next} e ${next + 1}`, value: `${next}-${next + 1}` }
+                ];
+                options.push(a > 1
+                    ? { label: `${a - 1} e ${a}`, value: `${a - 1}-${a}` }
+                    : { label: `${next + 1} e ${next + 2}`, value: `${next + 1}-${next + 2}` });
+                return {
+                    op: 'raiz', a, b: 2, isRetry,
+                    inputType: 'options',
+                    tag: 'Estimativa · Entre quais números?',
+                    story: `O número ${fmt(m)} não é um quadrado perfeito.`,
+                    prompt: `√${fmt(m)} fica entre quais números inteiros?`,
+                    isTextPrompt: true,
+                    speech: `A raiz quadrada de ${m} fica entre quais números inteiros?`,
+                    answer: `${a}-${next}`,
+                    options,
+                    hint: `${a}² = ${fmt(n)} e ${next}² = ${fmt(next * next)}.`,
+                    explain: `Como ${a}² = ${fmt(n)} e ${next}² = ${fmt(next * next)}, √${fmt(m)} fica entre ${a} e ${next}.`
+                };
+            }
+            const nearest = (m - n <= next * next - m) ? a : next;
+            const nearby = new Set([a, next]);
+            if (a > 1) nearby.add(a - 1);
+            else nearby.add(next + 1);
+            const values = Array.from(nearby).sort((x, y) => x - y);
+            return {
+                op: 'raiz', a, b: 2, isRetry,
+                inputType: 'options',
+                tag: 'Estimativa · Mais próximo',
+                story: `O número ${fmt(m)} não é um quadrado perfeito.`,
+                prompt: `√${fmt(m)} está mais perto de qual inteiro?`,
+                isTextPrompt: true,
+                speech: `A raiz quadrada de ${m} está mais perto de qual inteiro?`,
+                answer: String(nearest),
+                options: values.map((v) => ({ label: String(v), value: String(v) })),
+                hint: `${a}² = ${fmt(n)} e ${next}² = ${fmt(next * next)}.`,
+                explain: `√${fmt(m)} está entre ${a} e ${next}; o inteiro mais próximo é ${nearest}.`
+            };
+        }
+
+        function buildQuestion(op, a, b, isRetry) {
+            const style = pick(Array.from(pracStyles));
+            if (op === 'pot') {
+                if (style === 'direct') return potDirect(a, b, isRetry);
+                if (style === 'daily') return potDaily(a, b, isRetry);
+                if (style === 'complete') return potComplete(a, b, isRetry);
+                return potEstimate(a, b, isRetry);
+            }
+            if (style === 'direct') return raizDirect(a, isRetry);
+            if (style === 'daily') return raizDaily(a, isRetry);
+            if (style === 'complete') return raizComplete(a, isRetry);
+            return raizEstimate(a, isRetry);
+        }
+
+        function startRound() {
+            round = {
+                idx: 0,
+                total: 10,
+                correct: 0,
+                retryQueue: [],
+                q: null,
+                answered: false,
+                log: []
+            };
+            document.getElementById('prac-setup').classList.add('hidden');
+            document.getElementById('prac-summary').classList.add('hidden');
+            document.getElementById('prac-active').classList.remove('hidden');
+            nextQuestion();
+        }
+
+        function exitToSetup() {
+            weakFocus = null;
+            document.getElementById('prac-active').classList.add('hidden');
+            document.getElementById('prac-summary').classList.add('hidden');
+            document.getElementById('prac-setup').classList.remove('hidden');
+            renderPracSetup();
+        }
+
+        function nextQuestion() {
+            if (round.idx >= round.total) {
+                showSummary();
+                return;
+            }
+            round.answered = false;
+            const picked = pickNextTask(round.q);
+            const q = buildQuestion(picked.op, picked.a, picked.b, picked.isRetry);
+            round.q = q;
+
+            document.getElementById('view-praticar').setAttribute('data-op', q.op);
+            const left = round.total - round.idx - 1;
+            document.getElementById('r-cur').textContent = round.idx + 1;
+            document.getElementById('r-rem').textContent = left === 0 ? 'Última conta.' : `Faltam ${left} ${plural(left, 'conta', 'contas')}.`;
+            document.getElementById('r-bar').style.width = `${((round.idx + 1) / round.total) * 100}%`;
+
+            const stage = document.getElementById('q-stage');
+            stage.className = 'q-stage';
+            document.getElementById('q-tag').textContent = q.tag;
+            document.getElementById('q-retry').classList.toggle('hidden', !q.isRetry);
+            document.getElementById('q-hint-box').classList.add('hidden');
+            document.getElementById('btn-hint').classList.remove('hidden');
+            document.getElementById('q-feedback').classList.add('hidden');
+
+            const storyEl = document.getElementById('q-story');
+            storyEl.textContent = q.story || '';
+            storyEl.classList.toggle('hidden', !q.story);
+
+            const eqEl = document.getElementById('q-eq');
+            eqEl.textContent = q.prompt;
+            eqEl.className = `q-equation${q.isTextPrompt ? ' is-question' : ''}`;
+
+            const singleWrap = document.getElementById('input-single-wrap');
+            const pad = document.getElementById('braun-pad');
+            const estBox = document.getElementById('est-options');
+
+            singleWrap.classList.add('hidden');
+            pad.classList.add('hidden');
+            estBox.classList.add('hidden');
+
+            if (q.inputType === 'single') {
+                singleWrap.classList.remove('hidden');
+                pad.classList.remove('hidden');
+                document.getElementById('ans-single').value = '';
+            } else {
+                estBox.classList.remove('hidden');
+                estBox.className = `est-options ${q.options.length === 3 ? 'cols-3' : 'cols-2'}`;
+                estBox.innerHTML = '';
+                q.options.forEach((o) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'est-btn';
+                    b.textContent = o.label;
+                    b.dataset.val = o.value;
+                    b.onclick = () => checkAnswer(o.value, b);
+                    estBox.appendChild(b);
+                });
+            }
+
+            if (autoVoice) speak(q.speech);
+        }
+
+        function activeNumericInput() {
+            if (!round || !round.q) return null;
+            if (round.q.inputType === 'single') return document.getElementById('ans-single');
+            return null;
+        }
+
+        function padKey(d) {
+            if (!round || round.answered) return;
+            const inp = activeNumericInput();
+            if (!inp) return;
+            if (inp.value.length < 12) inp.value += d;
+        }
+
+        function padBackspace() {
+            if (!round || round.answered) return;
+            const inp = activeNumericInput();
+            if (!inp) return;
+            inp.value = inp.value.slice(0, -1);
+        }
+
+        function submitNumeric() {
+            if (!round || !round.q) return;
+            if (round.answered) { advanceRound(); return; }
+            const q = round.q;
+            if (q.inputType !== 'single') return;
+            const v = parseInt(document.getElementById('ans-single').value, 10);
+            if (isNaN(v)) return;
+            checkAnswer(v, null);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (currentTab !== 'praticar' || !round || document.getElementById('prac-active').classList.contains('hidden')) return;
+            if (e.target.tagName === 'INPUT' && (e.target.id === 'lab-a' || e.target.id === 'lab-b')) return;
+
+            if (round.answered) {
+                if (e.key === 'Enter') { e.preventDefault(); advanceRound(); }
+                return;
+            }
+            if (round.q.inputType === 'options') return;
+
+            if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                padKey(e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                padBackspace();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                submitNumeric();
+            }
+        });
+
+        function showHint() {
+            if (!round || !round.q) return;
+            document.getElementById('q-hint-text').textContent = round.q.hint;
+            document.getElementById('q-hint-box').classList.remove('hidden');
+            document.getElementById('btn-hint').classList.add('hidden');
+            if (autoVoice) speakHint();
+        }
+
+        function speakQuestion() {
+            if (round?.q) speak(round.q.speech);
+        }
+
+        function speakHint() {
+            const t = document.getElementById('q-hint-text').textContent;
+            if (t) speak(t);
+        }
+
+        function checkAnswer(val, clickedBtn) {
+            if (round.answered) return;
+            round.answered = true;
+
+            const q = round.q;
+            const ok = String(val) === String(q.answer);
+
+            const key = `${q.a}x${q.b}`;
+            const bucket = store[q.op];
+            if (!bucket[key]) bucket[key] = { c: 0, w: 0, s: 0 };
+
+            store.total++;
+            const tk = todayKey();
+            store.daily[tk] = (store.daily[tk] || 0) + 1;
+
+            const stage = document.getElementById('q-stage');
+            const fb = document.getElementById('q-feedback');
+            fb.classList.remove('hidden');
+
+            document.querySelectorAll('#est-options button').forEach((b) => { b.disabled = true; });
+
+            if (ok) {
+                bucket[key].c++;
+                bucket[key].s++;
+                store.correct++;
+                round.correct++;
+                stage.classList.add('is-correct');
+                if (clickedBtn) clickedBtn.classList.add('picked-ok');
+
+                fb.className = 'feedback-strip ok stack-sm';
+                fb.innerHTML = `
+                    <strong style="color:var(--mata); display:block;">Certo.</strong>
+                    <p style="margin:0; font-size:0.94rem;">${q.explain}</p>
+                    <button type="button" class="btn btn-primary" style="min-height:42px;" onclick="advanceRound()">
+                        ${round.idx + 1 === round.total ? 'Ver resumo' : 'Próxima conta'}
+                    </button>
+                `;
+                if (autoVoice) speak(`Certo. ${q.explain}`);
+            } else {
+                bucket[key].w++;
+                bucket[key].s = 0;
+
+                if (round.idx + 2 < round.total) {
+                    const dup = round.retryQueue.some((x) => x.op === q.op && x.a === q.a && x.b === q.b);
+                    if (!dup) round.retryQueue.push({ op: q.op, a: q.a, b: q.b, wait: rint(2, 3) });
+                }
+
+                stage.classList.add('is-wrong');
+                if (clickedBtn) {
+                    clickedBtn.classList.add('picked-err');
+                    document.querySelectorAll('#est-options button').forEach((b) => {
+                        if (b.dataset.val === String(q.answer)) b.classList.add('reveal-ok');
+                    });
+                }
+
+                fb.className = 'feedback-strip err stack-sm';
+                fb.innerHTML = `
+                    <strong style="color:var(--ocre); display:block;">Tente outra vez na próxima. Veja como pensar:</strong>
+                    <p style="margin:0; font-size:0.94rem;">${q.explain}</p>
+                    <button type="button" class="btn btn-ink" style="min-height:42px;" onclick="advanceRound()">
+                        ${round.idx + 1 === round.total ? 'Ver resumo' : 'Continuar'}
+                    </button>
+                `;
+                if (autoVoice) speak(`Veja como pensar: ${q.explain}`);
+            }
+
+            round.log.push({ op: q.op, a: q.a, b: q.b, ok, retry: q.isRetry });
+            saveStore();
+        }
+
+        function advanceRound() {
+            round.idx++;
+            nextQuestion();
+        }
+
+        function factText(op, a, b) {
+            if (op === 'pot') return `${a}${sup(b)} = ${fmt(a ** b)}`;
+            return `√${a * a} = ${a}`;
+        }
+
+        function showSummary() {
+            document.getElementById('prac-active').classList.add('hidden');
+            document.getElementById('prac-summary').classList.remove('hidden');
+
+            document.getElementById('sum-score').textContent = `${round.correct}/${round.total}`;
+            document.getElementById('sum-note').textContent = round.correct >= 8
+                ? 'Bom ritmo de acertos nesta rodada.'
+                : 'Continue praticando os fatos abaixo para ganhar firmeza.';
+
+            const recovered = [...new Set(round.log.filter((x) => x.retry && x.ok).map((x) => factText(x.op, x.a, x.b)))];
+            const missed = [...new Set(round.log.filter((x) => !x.ok).map((x) => factText(x.op, x.a, x.b)))];
+
+            const det = document.getElementById('sum-details');
+            det.innerHTML = '';
+            if (recovered.length) {
+                det.innerHTML += `<p style="margin:0; font-size:0.94rem;"><strong>Reforçadas e acertadas na rodada:</strong> ${recovered.join(' · ')}</p>`;
+            }
+            if (missed.length) {
+                det.innerHTML += `<p style="margin:0; font-size:0.94rem;"><strong>Para revisar:</strong> ${missed.join(' · ')}</p>`;
+            } else {
+                det.innerHTML += `<p style="margin:0; font-size:0.94rem;">Nenhuma conta pendente nesta rodada.</p>`;
+            }
+
+            if (autoVoice) speak(`Rodada concluída. ${round.correct} acertos de 10 contas.`);
+        }
+
+        /* ============================================================
+           08. ABA 03: PROGRESSO
+           ============================================================ */
+        let progOp = 'pot';
+
+        function setProgOp(op) {
+            progOp = op;
+            document.getElementById('view-progresso').setAttribute('data-op', op);
+            document.getElementById('prog-op-pot').classList.toggle('active', op === 'pot');
+            document.getElementById('prog-op-raiz').classList.toggle('active', op === 'raiz');
+            document.getElementById('prog-cell-info').classList.add('hidden');
+            renderProgress();
+        }
+
+        function setGoal(g) {
+            store.goal = g;
+            saveStore();
+            renderProgress();
+        }
+
+        function factLevel(op, a, b) {
+            const st = store[op][`${a}x${b}`];
+            if (!st || (st.c === 0 && st.w === 0)) return 0;
+            const tot = st.c + st.w;
+            if (st.s >= 2 || (st.c >= 3 && st.c / tot >= 0.8)) return 3;
+            if (st.c >= 1) return 2;
+            return 1;
+        }
+
+        function getWeakFacts(op) {
+            const out = [];
+            if (op === 'pot') {
+                for (let a = 1; a <= 10; a++) {
+                    for (let b = 1; b <= 10; b++) {
+                        const st = store.pot[`${a}x${b}`];
+                        if (st && st.w > 0 && (st.s < 2 || st.w >= st.c)) {
+                            out.push({ op, a, b, rank: st.w * 2 - st.s });
+                        }
+                    }
+                }
+            } else {
+                for (let a = 1; a <= 10; a++) {
+                    const st = store.raiz[`${a}x2`];
+                    if (st && st.w > 0 && (st.s < 2 || st.w >= st.c)) {
+                        out.push({ op, a, b: 2, rank: st.w * 2 - st.s });
+                    }
+                }
+            }
+            return out.sort((x, y) => y.rank - x.rank);
+        }
+
+        function renderProgress() {
+            const acc = store.total > 0 ? `${Math.round((store.correct / store.total) * 100)}%` : '—';
+            const todayN = store.daily[todayKey()] || 0;
+            const goal = store.goal || 20;
+
+            document.getElementById('kpi-total').textContent = store.total;
+            document.getElementById('kpi-acc').textContent = acc;
+            document.getElementById('kpi-today').textContent = todayN;
+            document.getElementById('kpi-goal').textContent = goal;
+            document.getElementById('kpi-today-bar').style.width = `${Math.min(100, (todayN / goal) * 100)}%`;
+
+            document.querySelectorAll('.goal-btn').forEach((b) => {
+                b.classList.toggle('active', parseInt(b.dataset.goal, 10) === goal);
+            });
+
+            const weak = getWeakFacts(progOp).slice(0, 10);
+            const wBox = document.getElementById('prog-weak-list');
+            wBox.innerHTML = '';
+            if (weak.length === 0) {
+                wBox.innerHTML = '<p class="muted" style="font-size:0.9rem;">Nenhuma conta pendente de reforço nesta operação.</p>';
+            } else {
+                weak.forEach((item) => {
+                    const sp = document.createElement('span');
+                    sp.className = 'reforco-chip';
+                    sp.textContent = factText(progOp, item.a, item.b);
+                    wBox.appendChild(sp);
+                });
+            }
+
+            const isPot = progOp === 'pot';
+            document.getElementById('prog-bars-title').textContent = isPot ? 'Por base (1 a 10)' : 'Por raiz (1 a 10)';
+            const bars = document.getElementById('prog-bars');
+            bars.innerHTML = '';
+
+            for (let t = 1; t <= 10; t++) {
+                let mastered = 0, seen = 0, total = 0;
+                if (isPot) {
+                    total = 10;
+                    for (let k = 1; k <= 10; k++) {
+                        const lv = factLevel('pot', t, k);
+                        if (lv === 3) { mastered++; seen++; }
+                        else if (lv > 0) seen++;
+                    }
+                } else {
+                    total = 1;
+                    const lv = factLevel('raiz', t, 2);
+                    if (lv === 3) { mastered = 1; seen = 1; }
+                    else if (lv > 0) seen = 1;
+                }
+                const pct = Math.round((mastered / total) * 100);
+                const row = document.createElement('div');
+                row.className = 'bar-row';
+                row.innerHTML = `
+                    <div class="row-between" style="font-size:0.88rem;">
+                        <strong>${isPot ? `Potências de ${t}` : `√${t * t}`}</strong>
+                        <span class="num muted" style="font-size:0.84rem;">${mastered}/${total} dominada${total === 1 ? '' : 's'}</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill${mastered >= Math.ceil(total * 0.8) ? ' done' : ''}" style="width:${Math.max(pct, seen > 0 ? 10 : 0)}%;"></div>
+                    </div>
+                `;
+                bars.appendChild(row);
+            }
+
+            document.getElementById('prog-map-title').textContent = isPot ? 'Mapa de domínio · Potência' : 'Mapa de domínio · Raiz quadrada';
+            document.getElementById('prog-map-sub').textContent = isPot
+                ? 'Linhas = base · colunas = expoente. Toque em uma célula para ver o histórico.'
+                : 'Cada célula é uma raiz exata. Toque para ver o histórico.';
+
+            const mat = document.getElementById('prog-matrix');
+            mat.innerHTML = '';
+            mat.className = isPot ? 'matrix-11' : 'root-map';
+
+            if (isPot) {
+                const c0 = document.createElement('div');
+                c0.className = 'm-head m-corner';
+                c0.textContent = '^';
+                mat.appendChild(c0);
+
+                for (let c = 1; c <= 10; c++) {
+                    const h = document.createElement('div');
+                    h.className = 'm-head';
+                    h.textContent = c;
+                    mat.appendChild(h);
+                }
+
+                for (let r = 1; r <= 10; r++) {
+                    const rh = document.createElement('div');
+                    rh.className = 'm-head';
+                    rh.textContent = r;
+                    mat.appendChild(rh);
+
+                    for (let c = 1; c <= 10; c++) {
+                        const lv = factLevel('pot', r, c);
+                        const cell = document.createElement('button');
+                        cell.type = 'button';
+                        cell.className = `ink-cell power-cell ink-${lv}`;
+                        cell.textContent = `${r}${sup(c)}`;
+                        cell.title = factText('pot', r, c);
+                        cell.onclick = () => showCellInfo('pot', r, c, lv);
+                        mat.appendChild(cell);
+                    }
+                }
+            } else {
+                for (let r = 1; r <= 10; r++) {
+                    const lv = factLevel('raiz', r, 2);
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = `ink-cell ink-${lv}`;
+                    cell.textContent = `√${r * r}`;
+                    cell.title = factText('raiz', r, 2);
+                    cell.onclick = () => showCellInfo('raiz', r, 2, lv);
+                    mat.appendChild(cell);
+                }
+            }
+        }
+
+        function showCellInfo(op, a, b, lv) {
+            const box = document.getElementById('prog-cell-info');
+            box.classList.remove('hidden');
+            const st = store[op][`${a}x${b}`] || { c: 0, w: 0 };
+            const labels = ['Sem registro', 'Início', 'Em prática', 'Dominada'];
+
+            document.getElementById('cell-info-title').textContent = `${factText(op, a, b)} · ${labels[lv]}`;
+            document.getElementById('cell-info-meta').textContent = `Acertos: ${st.c} · Erros: ${st.w}`;
+
+            const btn = document.getElementById('cell-info-btn');
+            btn.textContent = op === 'pot' ? `Praticar ${a}${sup(b)}` : `Praticar raiz de ${a}`;
+            btn.onclick = () => {
+                weakFocus = null;
+                setPracOp(op);
+                pracNums = new Set([a]);
+                if (op === 'pot') pracExps = new Set([b]);
+                switchTab('praticar');
+                startRound();
+            };
+        }
+
+        function practiceWeakNow() {
+            const weak = getWeakFacts(progOp);
+            setPracOp(progOp);
+            if (weak.length > 0) {
+                weakFocus = weak.slice(0, 10);
+                pracNums = new Set(weakFocus.map((x) => x.a));
+                if (progOp === 'pot') pracExps = new Set(weakFocus.map((x) => x.b));
+            } else {
+                weakFocus = null;
+                pracNums = new Set([2, 3, 4, 5]);
+                if (progOp === 'pot') pracExps = new Set([2, 3]);
+            }
+            switchTab('praticar');
+            startRound();
+        }
+
+        /* ============================================================
+           09. REINICIAR PROGRESSO (CONFIRMAÇÃO EM DOIS PASSOS)
+           ============================================================ */
+        let resetStep = 1;
+
+        function openResetModal() {
+            resetStep = 1;
+            document.getElementById('rm-title').textContent = 'Reiniciar progresso?';
+            document.getElementById('rm-desc').textContent = 'Os registros de potências, raízes e a meta de hoje serão apagados deste aparelho.';
+            document.getElementById('rm-confirm').textContent = 'Continuar';
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetStep() {
+            if (resetStep === 1) {
+                resetStep = 2;
+                document.getElementById('rm-title').textContent = 'Confirmar exclusão';
+                document.getElementById('rm-desc').textContent = 'Esta ação não pode ser desfeita. Deseja zerar todos os dados agora?';
+                document.getElementById('rm-confirm').textContent = 'Apagar tudo';
+            } else {
+                store = emptyProgress();
+                saveStore();
+                document.getElementById('prog-cell-info').classList.add('hidden');
+                closeResetModal();
+                renderProgress();
+            }
+        }
+
+        /* ============================================================
+           10. EXPOSIÇÃO GLOBAL E BOOTSTRAP
+           ============================================================ */
+        Object.assign(window, {
+            switchTab,
+            changeFont,
+            toggleContrast,
+            toggleAutoVoice,
+            toggleLibrasGuide,
+            closeLibrasNotice,
+            toggleFlashcard,
+            setStudyOp,
+            speakStudyTrick,
+            speakStudyExplain,
+            speak,
+            stepLab,
+            renderLab,
+            setPracOp,
+            applyPreset,
+            applyExpPreset,
+            startRound,
+            exitToSetup,
+            showHint,
+            speakQuestion,
+            speakHint,
+            padKey,
+            padBackspace,
+            submitNumeric,
+            advanceRound,
+            openResetModal,
+            closeResetModal,
+            confirmResetStep,
+            setGoal,
+            setProgOp,
+            practiceWeakNow
+        });
+
+        function bootstrapApp() {
+            renderStudy();
+            renderPracSetup();
+            initVLibras();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
+    </script>
+</body>
+</html>

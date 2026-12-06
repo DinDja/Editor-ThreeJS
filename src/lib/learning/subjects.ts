@@ -14,6 +14,9 @@ export const LEARNING_SUBJECTS: LearningSubject[] = [
       'Porcentagem e juros',
       'Probabilidade e estatística',
       'Trigonometria',
+      'Tabuada e divisão',
+      'Potência e raiz quadrada',
+      'Conjuntos e funções',
     ],
   },
   {

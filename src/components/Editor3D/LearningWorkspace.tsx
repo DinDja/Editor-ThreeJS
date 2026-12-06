@@ -197,6 +197,34 @@ const quickPrompts = [
   'Como isso aparece em uma cena 3D?',
 ];
 
+const TABUADA_TOPIC = 'Tabuada e divisão';
+const POTENCIA_TOPIC = 'Potência e raiz quadrada';
+const CONJUNTOS_TOPIC = 'Conjuntos e funções';
+
+type MathLearningModule = {
+  topic: string;
+  label: string;
+  src: string;
+};
+
+const MATH_LEARNING_MODULES: Record<string, MathLearningModule> = {
+  [TABUADA_TOPIC]: {
+    topic: TABUADA_TOPIC,
+    label: 'Caderno de Contas · EJA',
+    src: '/learning/tabuada/index.html',
+  },
+  [POTENCIA_TOPIC]: {
+    topic: POTENCIA_TOPIC,
+    label: 'Caderno de Potências · EJA',
+    src: '/learning/potencia-raiz/index.html',
+  },
+  [CONJUNTOS_TOPIC]: {
+    topic: CONJUNTOS_TOPIC,
+    label: 'Caderno de Conjuntos · EJA',
+    src: '/learning/conjuntos-funcoes/index.html',
+  },
+};
+
 const stepKindLabels: Record<string, string> = {
   explanation: 'Entender',
   demonstration: 'Observar',
@@ -1622,6 +1650,11 @@ export default function LearningWorkspace() {
 
   const handleStartLesson = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const mathModule = MATH_LEARNING_MODULES[topic.trim()];
+    if (subjectId === 'mathematics' && mathModule) {
+      window.location.assign(mathModule.src);
+      return;
+    }
     const selectedSubject = subjectId === 'general'
       ? { id: 'general', name: 'A combinar' }
       : findLearningSubject(subjectId);
@@ -1763,6 +1796,9 @@ export default function LearningWorkspace() {
   };
 
   const selectedSubject = LEARNING_SUBJECTS.find((item) => item.id === subjectId);
+  const selectedMathModule = subjectId === 'mathematics'
+    ? MATH_LEARNING_MODULES[topic.trim()]
+    : undefined;
   const normalizedTopicSearch = topicSearch.trim().toLocaleLowerCase('pt-BR');
   const matchingTopics = normalizedTopicSearch
     ? LEARNING_SUBJECTS.flatMap((subject) => subject.topics
@@ -1868,7 +1904,7 @@ export default function LearningWorkspace() {
                         }}
                       >
                         {isSending ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpen size={16} aria-hidden="true" />}
-                        <span aria-live="polite">{isSending ? (isResearching ? 'Pesquisando fontes…' : 'Preparando sua aula…') : 'Começar a aprender'}</span>
+                        <span aria-live="polite">{isSending ? (isResearching ? 'Pesquisando fontes…' : 'Preparando sua aula…') : selectedMathModule ? 'Abrir módulo' : 'Começar a aprender'}</span>
                       </button>
                     </div>
 
