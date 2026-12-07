@@ -888,7 +888,7 @@ export async function POST(request: NextRequest) {
     const message = teacherCode === 'provider_billing_required'
       ? 'Um dos provedores configurados recusou a solicitação por limite de cobrança. Verifique NVIDIA NIM, Z.AI, OpenRouter ou Cloudflare AI.'
       : teacherCode === 'provider_not_configured'
-      ? 'Nenhum provedor de IA configurado conseguiu responder. Configure NVIDIA_NIM_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY ou CLOUDFLARE_API_TOKEN com CLOUDFLARE_ACCOUNT_ID para usar o Coru.'
+      ? 'Nenhum provedor de IA configurado conseguiu responder. Configure NVIDIA_NIM_API_KEY, ZAI_API_KEY ou CLOUDFLARE_API_TOKEN com CLOUDFLARE_ACCOUNT_ID para usar o Coru.'
       : teacherCode === 'provider_cooldown'
       ? 'Os modelos disponíveis estão em pausa temporária após falhas recentes. Tente novamente mais tarde.'
       : teacherCode === 'provider_rate_limited'

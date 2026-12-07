@@ -407,9 +407,6 @@ type ImageModelBrand = Exclude<TeacherModelBrand, 'nvidia'>;
 const modelBrandLogoSrc: Record<ImageModelBrand, string> = {
   google: '/google-logo.svg',
   zai: '/zai-logo.svg',
-  recursive: '/recursive-logo.png',
-  particle: '/particle-logo.svg',
-  liquid: '/liquid-icon.svg',
   moonshot: '/moonshot-logo.svg',
   openai: '/openai-logo.svg',
   ibm: '/ibm-logo.svg',

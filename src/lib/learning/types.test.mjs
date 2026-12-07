@@ -9,35 +9,30 @@ test('teacher model availability rejects unregistered Gemini IDs', () => {
   assert.equal(isAvailableTeacherModelId('glm-4.7-flash'), true);
 });
 
-test('teacher selector includes the requested OpenRouter and Cloudflare model IDs', () => {
-  const expectedOpenRouterModels = [
-    'google/gemma-4-26b-a4b-it:free',
-    'recursive/flint-v1.1:free',
-    'particle-ai/particle-1:free',
-    'liquid/lfm-3-1.7b',
-  ];
+test('teacher selector only includes native Cloudflare models from its free allocation', () => {
   const expectedCloudflareModels = [
     '@cf/ibm-granite/granite-4.0-h-micro',
     '@cf/google/gemma-4-26b-a4b-it',
     '@cf/openai/gpt-oss-20b',
     '@cf/qwen/qwen3.8-27b',
   ];
-  const expectedModels = [...expectedOpenRouterModels, ...expectedCloudflareModels];
 
-  assert.equal(DEFAULT_TEACHER_MODEL_ID, expectedOpenRouterModels[0]);
-  for (const modelId of expectedModels) {
+  assert.equal(DEFAULT_TEACHER_MODEL_ID, expectedCloudflareModels[0]);
+  for (const modelId of expectedCloudflareModels) {
     assert.equal(isAvailableTeacherModelId(modelId), true, `${modelId} should be selectable`);
   }
   assert.equal(new Set(TEACHER_MODELS.map((model) => model.id)).size, TEACHER_MODELS.length);
-  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[1])?.badge, 'Programação');
-  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[2])?.badge, 'Agentes e ferramentas');
-  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[3])?.badge, 'Tarefas simples');
   assert.deepEqual(
     TEACHER_MODELS.filter((model) => model.provider === 'cloudflare').map((model) => model.id),
     expectedCloudflareModels,
   );
   assert.ok(TEACHER_MODELS.filter((model) => model.provider === 'cloudflare').every((model) => model.id.startsWith('@cf/')));
+  assert.ok(TEACHER_MODELS.every((model) => model.provider !== 'openrouter'));
   for (const modelId of [
+    'google/gemma-4-26b-a4b-it:free',
+    'recursive/flint-v1.1:free',
+    'particle-ai/particle-1:free',
+    'liquid/lfm-3-1.7b',
     'google/gemini-4-hydrogen',
     'z-ai/glm-5.3',
     'cloudflare/moonshotai/kimi-k3.1-pro',
@@ -49,15 +44,11 @@ test('teacher selector includes the requested OpenRouter and Cloudflare model ID
     assert.equal(isAvailableTeacherModelId(modelId), false, `${modelId} should not be selectable`);
   }
   assert.equal(
-    normalizeLearningProject({ modelId: '@cf/zai-org/glm-5.3' }).modelId,
+    normalizeLearningProject({ modelId: 'google/gemma-4-26b-a4b-it:free' }).modelId,
     DEFAULT_TEACHER_MODEL_ID,
   );
 
   const expectedBrands = {
-    [expectedOpenRouterModels[0]]: 'google',
-    [expectedOpenRouterModels[1]]: 'recursive',
-    [expectedOpenRouterModels[2]]: 'particle',
-    [expectedOpenRouterModels[3]]: 'liquid',
     [expectedCloudflareModels[0]]: 'ibm',
     [expectedCloudflareModels[1]]: 'google',
     [expectedCloudflareModels[2]]: 'openai',

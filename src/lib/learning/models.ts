@@ -1,15 +1,6 @@
-export const DEFAULT_TEACHER_MODEL_ID = 'google/gemma-4-26b-a4b-it:free' as const;
+export const DEFAULT_TEACHER_MODEL_ID = '@cf/ibm-granite/granite-4.0-h-micro' as const;
 
 export const TEACHER_MODELS = [
-  {
-    id: DEFAULT_TEACHER_MODEL_ID,
-    provider: 'openrouter',
-    brand: 'google',
-    name: 'Gemma 4 26B A4B',
-    description: 'Modelo principal para explicações e conversas gerais.',
-    badge: 'IA principal',
-    apiAvailable: true,
-  },
   {
     id: 'nvidia/nemotron-3.5-bolt-e4b',
     provider: 'nvidia',
@@ -80,33 +71,6 @@ export const TEACHER_MODELS = [
     name: 'GLM-4.5-Flash',
     description: 'Alternativa gratuita para respostas.',
     badge: 'Gratuito',
-    apiAvailable: true,
-  },
-  {
-    id: 'recursive/flint-v1.1:free',
-    provider: 'openrouter',
-    brand: 'recursive',
-    name: 'Flint 1.1',
-    description: 'Modelo especializado em programação e tarefas de engenharia.',
-    badge: 'Programação',
-    apiAvailable: true,
-  },
-  {
-    id: 'particle-ai/particle-1:free',
-    provider: 'openrouter',
-    brand: 'particle',
-    name: 'Particle-1',
-    description: 'Modelo voltado a agentes, ferramentas e tarefas em várias etapas.',
-    badge: 'Agentes e ferramentas',
-    apiAvailable: true,
-  },
-  {
-    id: 'liquid/lfm-3-1.7b',
-    provider: 'openrouter',
-    brand: 'liquid',
-    name: 'LFM3 1.7B',
-    description: 'Modelo compacto para solicitações simples e respostas rápidas.',
-    badge: 'Tarefas simples',
     apiAvailable: true,
   },
   {
