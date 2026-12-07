@@ -21,6 +21,7 @@ const MAX_WIKIPEDIA_IMAGE_BATCH_SIZE = 6;
 const MAX_WIKIPEDIA_IMAGE_RESPONSE_CHARS = 500_000;
 const MAX_WIKIPEDIA_EXCERPT_CHARS = 14_000;
 const MAX_SOURCE_ARTICLE_EXCERPT_CHARS = 2_400;
+const MAX_SOURCE_ARTICLE_IMAGES = 3;
 const MAX_EDUCARE_SEARCH_RESPONSE_CHARS = 1_200_000;
 const MAX_SOURCE_PREVIEW_CANDIDATES = 3;
 const SOURCE_PREVIEW_CONCURRENCY = 2;
@@ -1592,6 +1593,116 @@ const searchEducare = async (query: string, requestSignal?: AbortSignal): Promis
   return Array.from(unique.values());
 };
 
+const SOURCE_IMAGE_ATTRIBUTE_NAMES = ['src', 'data-src', 'data-lazy-src', 'data-original'] as const;
+
+const isLikelySourceUiImage = (url: string, alt: string, className: string) => {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return true;
+  }
+  let decodedUrl = parsedUrl.toString();
+  try {
+    decodedUrl = decodeURIComponent(decodedUrl);
+  } catch {
+    // Keep the original URL when it contains malformed escape sequences.
+  }
+  const normalizedUrl = decodedUrl.toLocaleLowerCase('en-US');
+  const normalizedAlt = alt.toLocaleLowerCase('pt-BR');
+  const normalizedClass = className.toLocaleLowerCase('en-US');
+  const host = parsedUrl.hostname.toLocaleLowerCase('en-US').replace(/^www\./, '');
+  const isBrasilEscolaHost = host === 'brasilescola.uol.com.br' || host.endsWith('.brasilescola.uol.com.br');
+  if (isBrasilEscolaHost && /\/assets\//i.test(normalizedUrl)) return true;
+  if (/\.svg(?:[?#]|$)/i.test(normalizedUrl)) return true;
+  if (/(?:^|[/_.-])(?:icons?|favicon|sprite|sprites|avatars?|placeholder|no-image|noimage|selo|btn|button)(?:[/_.-]|$)/i.test(normalizedUrl)) return true;
+  if (/(?:^|[/_.-])(?:logos?|logotipo|marca)(?:[/_.-]|$)/i.test(normalizedUrl)) return true;
+  if (/(?:^|[/_.-])(?:print|imprimir|share|compartilhar|play|whatsapp|facebook|twitter|instagram|tiktok|pixel|analytics|scorecardresearch|doubleclick|googletagmanager|google-analytics)(?:[/_.-]|$)/i.test(normalizedUrl)) return true;
+  if (/(?:^|[/_.-])(?:1x1|spacer|blank|transparent)(?:[/_.-]|$)/i.test(normalizedUrl)) return true;
+  if (/^(?:imprimir|compartilhar|escutar texto|pol[ií]tica de ia|copiar link|facebook|whatsapp|twitter|instagram|tiktok|logo|avatar|autor(?:\s*:.*)?|play|[íi]cone)$/i.test(normalizedAlt.trim())) return true;
+  if (/(?:autor-img|thumb-video|logo|icon|avatar|banner|publicidade|patrocin|ads?)(?:[\s_-]|$)/i.test(normalizedClass)) return true;
+  return false;
+};
+
+const sourceImageDimension = (value: string) => {
+  const dimension = Number.parseFloat(value);
+  return Number.isFinite(dimension) ? dimension : 0;
+};
+
+const sourcePageImages = (html: string, pageUrl: URL, domain: string) => {
+  const figureRanges: Array<{ start: number; end: number }> = [];
+  for (const figure of html.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi)) {
+    const start = figure.index ?? 0;
+    figureRanges.push({ start, end: start + figure[0].length });
+  }
+
+  const images: Array<{
+    url: string;
+    alt: string;
+    className: string;
+    width: number;
+    height: number;
+    inFigure: boolean;
+  }> = [];
+  const seen = new Set<string>();
+  for (const match of html.matchAll(/<img\b([^>]*)>/gi)) {
+    const attributes = match[1] ?? '';
+    const rawUrl = SOURCE_IMAGE_ATTRIBUTE_NAMES
+      .map((name) => sourcePageAttribute(attributes, name))
+      .find(Boolean) ?? '';
+    if (!rawUrl || /^data:/i.test(rawUrl)) continue;
+
+    let resolvedUrl: URL;
+    try {
+      resolvedUrl = new URL(rawUrl, pageUrl);
+    } catch {
+      continue;
+    }
+    if (resolvedUrl.protocol !== 'https:'
+      || !isAllowedEducationalSourceUrl(resolvedUrl.toString(), domain)) continue;
+
+    const alt = sourcePageAttribute(attributes, 'alt');
+    const className = sourcePageAttribute(attributes, 'class');
+    if (isLikelySourceUiImage(resolvedUrl.toString(), alt, className)) continue;
+
+    const width = sourceImageDimension(sourcePageAttribute(attributes, 'width'));
+    const height = sourceImageDimension(sourcePageAttribute(attributes, 'height'));
+    if ((width > 0 && width < 80) || (height > 0 && height < 80)) continue;
+
+    const url = resolvedUrl.toString();
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const position = match.index ?? 0;
+    images.push({
+      url,
+      alt,
+      className,
+      width,
+      height,
+      inFigure: figureRanges.some((range) => position >= range.start && position <= range.end),
+    });
+  }
+  return images;
+};
+
+const rankSourcePageImages = (
+  images: ReturnType<typeof sourcePageImages>,
+  primaryImageUrl: string,
+) => images
+  .map((image, index) => {
+    let score = 0;
+    if (primaryImageUrl && image.url === primaryImageUrl) score += 1_000;
+    if (/img-destaque/i.test(image.className)) score += 200;
+    if (image.inFigure) score += 40;
+    if (image.width >= 300) score += 30;
+    if (image.height >= 200) score += 20;
+    if (image.alt) score += 10;
+    if (/\.(?:jpe?g|png|webp)(?:[?#]|$)/i.test(image.url)) score += 5;
+    return { image, index, score };
+  })
+  .sort((left, right) => right.score - left.score || left.index - right.index)
+  .map(({ image }) => image);
+
 const fetchEducationalSourcePreview = async (
   result: EducationalSearchResult,
   domain: string,
@@ -1636,6 +1747,7 @@ const fetchEducationalSourcePreview = async (
     if (contentType.includes('application/pdf')) {
       return {
         excerpt: result.description,
+        images: [] as Array<{ url: string; alt: string }>,
         imageUrl: '',
         imageAlt: result.title,
         author: result.author || '',
@@ -1692,21 +1804,34 @@ const fetchEducationalSourcePreview = async (
       selectedText.length >= 160 ? selectedText : fallbackBodyText || selectedText,
       MAX_SOURCE_ARTICLE_EXCERPT_CHARS,
     );
-    const firstPageImage = Array.from(body.matchAll(/<img\b([^>]*)>/gi))
-      .map((match) => ({
-        url: sourcePageAttribute(match[1] ?? '', 'src') || sourcePageAttribute(match[1] ?? '', 'data-src'),
-        alt: sourcePageAttribute(match[1] ?? '', 'alt'),
-      }))
-      .find((image) => image.url);
-    let imageUrl = getMeta('og:image', 'twitter:image') || firstPageImage?.url || '';
-    if (imageUrl) {
+    const rawPrimaryImageUrl = getMeta('og:image', 'twitter:image');
+    let primaryImageUrl = '';
+    if (rawPrimaryImageUrl) {
       try {
-        const resolvedImage = new URL(imageUrl, pageUrl);
-        imageUrl = resolvedImage.protocol === 'https:' ? resolvedImage.toString() : '';
+        const resolvedImage = new URL(rawPrimaryImageUrl, pageUrl);
+        primaryImageUrl = resolvedImage.protocol === 'https:'
+          && isAllowedEducationalSourceUrl(resolvedImage.toString(), domain)
+          && !isLikelySourceUiImage(
+            resolvedImage.toString(),
+            getMeta('og:image:alt', 'twitter:image:alt'),
+            '',
+          )
+          ? resolvedImage.toString()
+          : '';
       } catch {
-        imageUrl = '';
+        primaryImageUrl = '';
       }
     }
+    const rankedPageImages = rankSourcePageImages(sourcePageImages(body, pageUrl, domain), primaryImageUrl);
+    const primaryImageAlt = getMeta('og:image:alt', 'twitter:image:alt')
+      || rankedPageImages.find((image) => image.url === primaryImageUrl)?.alt
+      || result.title;
+    const images = [
+      ...(primaryImageUrl ? [{ url: primaryImageUrl, alt: primaryImageAlt }] : []),
+      ...rankedPageImages.map((image) => ({ url: image.url, alt: image.alt || result.title })),
+    ].filter((image, index, allImages) => allImages.findIndex((candidate) => candidate.url === image.url) === index)
+      .slice(0, MAX_SOURCE_ARTICLE_IMAGES);
+    const imageUrl = images[0]?.url ?? '';
     const metadataExcerpt = stripHtml(getMeta(
       'citation_abstract',
       'dcterms.abstract',
@@ -1725,8 +1850,9 @@ const fetchEducationalSourcePreview = async (
         || right.length - left.length)[0] ?? '';
     return {
       excerpt,
+      images,
       imageUrl,
-      imageAlt: getMeta('og:image:alt', 'twitter:image:alt') || firstPageImage?.alt || result.title,
+      imageAlt: images[0]?.alt || result.title,
       author: getMeta('citation_author', 'dc.creator', 'dcterms.creator', 'author'),
       license: getMetaList('dcterms.license', 'dc.rights', 'dcterms.rights', 'license'),
       pdfUrl: result.pdfUrl || Array.from(articleHtml.matchAll(/<a\b([^>]*)>/gi))
@@ -1877,10 +2003,13 @@ const searchEducationalSource = async (
   for (const { result, preview, excerpt } of rankedCandidates) {
     const sourceImages = [
       ...(result.images ?? []),
+      ...(preview?.images ?? []),
       ...(preview?.imageUrl ? [{ url: preview.imageUrl, alt: preview.imageAlt || result.title }] : []),
       ...(result.thumbnailUrl ? [{ url: result.thumbnailUrl, alt: result.title }] : []),
     ].filter((image, index, images) => isAllowedEducationalSourceUrl(image.url, source.domain)
-      && images.findIndex((candidate) => candidate.url === image.url) === index).slice(0, 3);
+      && !isLikelySourceUiImage(image.url, image.alt, '')
+      && images.findIndex((candidate) => candidate.url === image.url) === index)
+      .slice(0, MAX_SOURCE_ARTICLE_IMAGES);
     const imageUrl = sourceImages[0]?.url || '';
     const pdfUrl = result.pdfUrl || preview?.pdfUrl || '';
     const articleImages: LearningWikipediaImage[] = sourceImages.map((image) => ({

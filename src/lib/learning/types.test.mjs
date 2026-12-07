@@ -1,12 +1,72 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAiText } from './richText.ts';
-import { isAvailableTeacherModelId } from './models.ts';
+import { DEFAULT_TEACHER_MODEL_ID, isAvailableTeacherModelId, TEACHER_MODELS } from './models.ts';
 import { normalizeLearningProject, normalizeLearningResearch, normalizeTeacherResponse } from './types.ts';
 
-test('teacher model availability excludes Google models from the active pool', () => {
+test('teacher model availability rejects unregistered Gemini IDs', () => {
   assert.equal(isAvailableTeacherModelId('gemini/gemini-2.5-flash'), false);
   assert.equal(isAvailableTeacherModelId('glm-4.7-flash'), true);
+});
+
+test('teacher selector includes the requested OpenRouter and Cloudflare model IDs', () => {
+  const expectedOpenRouterModels = [
+    'google/gemma-4-26b-a4b-it:free',
+    'recursive/flint-v1.1:free',
+    'particle-ai/particle-1:free',
+    'liquid/lfm-3-1.7b',
+  ];
+  const expectedCloudflareModels = [
+    '@cf/ibm-granite/granite-4.0-h-micro',
+    '@cf/google/gemma-4-26b-a4b-it',
+    '@cf/openai/gpt-oss-20b',
+    '@cf/qwen/qwen3.8-27b',
+  ];
+  const expectedModels = [...expectedOpenRouterModels, ...expectedCloudflareModels];
+
+  assert.equal(DEFAULT_TEACHER_MODEL_ID, expectedOpenRouterModels[0]);
+  for (const modelId of expectedModels) {
+    assert.equal(isAvailableTeacherModelId(modelId), true, `${modelId} should be selectable`);
+  }
+  assert.equal(new Set(TEACHER_MODELS.map((model) => model.id)).size, TEACHER_MODELS.length);
+  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[1])?.badge, 'Programação');
+  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[2])?.badge, 'Agentes e ferramentas');
+  assert.equal(TEACHER_MODELS.find((model) => model.id === expectedOpenRouterModels[3])?.badge, 'Tarefas simples');
+  assert.deepEqual(
+    TEACHER_MODELS.filter((model) => model.provider === 'cloudflare').map((model) => model.id),
+    expectedCloudflareModels,
+  );
+  assert.ok(TEACHER_MODELS.filter((model) => model.provider === 'cloudflare').every((model) => model.id.startsWith('@cf/')));
+  for (const modelId of [
+    'google/gemini-4-hydrogen',
+    'z-ai/glm-5.3',
+    'cloudflare/moonshotai/kimi-k3.1-pro',
+    '@cf/zai-org/glm-5.3',
+    '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+    '@cf/meta/llama-3.2-3b-instruct',
+    '@cf/qwen/qwen3-30b-a3b-fp8',
+  ]) {
+    assert.equal(isAvailableTeacherModelId(modelId), false, `${modelId} should not be selectable`);
+  }
+  assert.equal(
+    normalizeLearningProject({ modelId: '@cf/zai-org/glm-5.3' }).modelId,
+    DEFAULT_TEACHER_MODEL_ID,
+  );
+
+  const expectedBrands = {
+    [expectedOpenRouterModels[0]]: 'google',
+    [expectedOpenRouterModels[1]]: 'recursive',
+    [expectedOpenRouterModels[2]]: 'particle',
+    [expectedOpenRouterModels[3]]: 'liquid',
+    [expectedCloudflareModels[0]]: 'ibm',
+    [expectedCloudflareModels[1]]: 'google',
+    [expectedCloudflareModels[2]]: 'openai',
+    [expectedCloudflareModels[3]]: 'qwen',
+  };
+  for (const [modelId, brand] of Object.entries(expectedBrands)) {
+    assert.equal(TEACHER_MODELS.find((model) => model.id === modelId)?.brand, brand);
+  }
+  assert.ok(TEACHER_MODELS.every((model) => typeof model.brand === 'string'));
 });
 
 test('rich text restores JSON-corrupted LaTeX commands and delimiters', () => {

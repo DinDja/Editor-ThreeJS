@@ -25,10 +25,11 @@ export const maxDuration = 300;
 
 const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 const ZAI_BASE_URL = 'https://api.z.ai/api/paas/v4';
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const MAX_TEACHER_MODELS_PER_REQUEST = 4;
-const TEACHER_PRIMARY_TIMEOUT_MS = 35_000;
-const TEACHER_FALLBACK_TIMEOUT_MS = 18_000;
-const TEACHER_REQUEST_BUDGET_MS = 95_000;
+const TEACHER_PRIMARY_TIMEOUT_MS = 60_000;
+const TEACHER_FALLBACK_TIMEOUT_MS = 45_000;
+const TEACHER_REQUEST_BUDGET_MS = 200_000;
 const MAX_REQUEST_CHARS = 24_000;
 const MAX_REQUEST_BYTES = 64_000;
 const MAX_PROVIDER_RESPONSE_BYTES = 64_000;
@@ -39,6 +40,17 @@ const MAX_CONCURRENT_REQUESTS_PER_CLIENT = 2;
 const MAX_GLOBAL_CONCURRENT_REQUESTS = 12;
 const MAX_PROVIDER_COOLDOWN_MS = 2 * 60_000;
 const PROVIDER_COOLDOWN_MS = 30_000;
+const PROVIDER_LABELS: Record<TeacherProvider, string> = {
+  nvidia: 'NVIDIA NIM',
+  zai: 'Z.AI',
+  openrouter: 'OpenRouter',
+  cloudflare: 'Cloudflare AI',
+};
+const getCloudflareBaseUrl = () => {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!accountId) throw new Error('CLOUDFLARE_API_NOT_CONFIGURED');
+  return `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1`;
+};
 const MODEL_UNAVAILABLE_COOLDOWN_MS = MAX_PROVIDER_COOLDOWN_MS;
 const MODEL_INVALID_OUTPUT_COOLDOWN_MS = 2 * 60_000;
 const MODEL_TRANSIENT_COOLDOWN_MS = 30_000;
@@ -59,8 +71,8 @@ type ChatCompletionPayload = {
 class TeacherProviderError extends Error {
   readonly retryAfterMs?: number;
 
-  constructor(provider: ActiveTeacherProvider, status: number, retryAfterMs?: number) {
-    super(`${provider === 'zai' ? 'Z.AI' : 'NVIDIA NIM'} respondeu ${status}.`);
+  constructor(provider: TeacherProvider, status: number, retryAfterMs?: number) {
+    super(`${PROVIDER_LABELS[provider]} respondeu ${status}.`);
     this.name = 'TeacherProviderError';
     this.retryAfterMs = retryAfterMs;
   }
@@ -139,7 +151,7 @@ const isLevel = (value: unknown): value is LearningLevel =>
 
 const classifyTeacherError = (error: unknown) => {
   if (!(error instanceof Error)) return 'unknown';
-  const status = error.message.match(/(?:NVIDIA NIM|Z\.AI) respondeu (\d{3})/i)?.[1];
+  const status = error.message.match(/respondeu (\d{3})/i)?.[1];
   if (status === '429') return 'provider_rate_limited';
   if (status === '402') return 'provider_billing_required';
   if (status) return `provider_http_${status}`;
@@ -475,7 +487,7 @@ const buildUserPrompt = (input: TeacherRequest, research?: LearningResearch) => 
   ].join('\n\n');
 };
 
-type ActiveTeacherProvider = 'nvidia' | 'zai';
+type ActiveTeacherProvider = TeacherProvider;
 
 const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, research?: LearningResearch) => {
   const configuredNvidiaModels = [
@@ -490,18 +502,29 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
     || process.env.NVIDIA_NIM_TEACHER_MODEL_PRIMARY
     || DEFAULT_TEACHER_MODEL_ID;
   const modelName = (modelId: string) => TEACHER_MODELS.find((model) => model.id === modelId)?.name ?? modelId;
+  const providerModelId = (modelId: string) => {
+    const model = TEACHER_MODELS.find((candidate) => candidate.id === modelId);
+    return model && 'apiModelId' in model && typeof model.apiModelId === 'string'
+      ? model.apiModelId
+      : modelId;
+  };
   const providerForModel = (modelId: string): ActiveTeacherProvider =>
-    TEACHER_MODELS.find((model) => model.id === modelId)?.provider === 'zai' || modelId.startsWith('glm-')
-      ? 'zai'
-      : 'nvidia';
+    TEACHER_MODELS.find((model) => model.id === modelId)?.provider ?? 'nvidia';
   const requestedProvider = providerForModel(requestedModel);
   const requestedModelName = modelName(requestedModel);
-  const hasProviderKey = (provider: ActiveTeacherProvider) => Boolean(
-    provider === 'zai' ? process.env.ZAI_API_KEY : process.env.NVIDIA_NIM_API_KEY,
-  );
+  const hasProviderKey = (provider: ActiveTeacherProvider) => {
+    if (provider === 'zai') return Boolean(process.env.ZAI_API_KEY);
+    if (provider === 'openrouter') return Boolean(process.env.OPENROUTER_API_KEY);
+    if (provider === 'cloudflare') {
+      return Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID);
+    }
+    return Boolean(process.env.NVIDIA_NIM_API_KEY);
+  };
   const providerCandidates: Record<ActiveTeacherProvider, string[]> = {
     nvidia: [],
     zai: [],
+    openrouter: [],
+    cloudflare: [],
   };
   const addCandidate = (provider: ActiveTeacherProvider, modelId: string) => {
     if (modelId && !providerCandidates[provider].includes(modelId)) providerCandidates[provider].push(modelId);
@@ -515,11 +538,19 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
   const candidatesWithKeys: Record<ActiveTeacherProvider, string[]> = {
     nvidia: providerCandidates.nvidia.filter((model) => model === requestedModel || hasProviderKey('nvidia')),
     zai: providerCandidates.zai.filter((model) => model === requestedModel || hasProviderKey('zai')),
+    openrouter: providerCandidates.openrouter.filter((model) => model === requestedModel || hasProviderKey('openrouter')),
+    cloudflare: providerCandidates.cloudflare.filter((model) => model === requestedModel || hasProviderKey('cloudflare')),
   };
-  const providerSequence: ActiveTeacherProvider[] = requestedProvider === 'zai'
-    ? ['zai', 'nvidia']
-    : ['nvidia', 'zai'];
-  const providerIndexes: Record<ActiveTeacherProvider, number> = { nvidia: 0, zai: 0 };
+  const providerSequence: ActiveTeacherProvider[] = [
+    requestedProvider,
+    ...(['nvidia', 'zai', 'openrouter', 'cloudflare'] as const).filter((provider) => provider !== requestedProvider),
+  ];
+  const providerIndexes: Record<ActiveTeacherProvider, number> = {
+    nvidia: 0,
+    zai: 0,
+    openrouter: 0,
+    cloudflare: 0,
+  };
   const models: string[] = [];
   while (models.length < MAX_TEACHER_MODELS_PER_REQUEST) {
     let addedInRound = false;
@@ -544,7 +575,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
   }> = [];
   const unavailableProviders = new Set<ActiveTeacherProvider>();
   const providersCoolingDownAtStart = new Set<ActiveTeacherProvider>();
-  (['nvidia', 'zai'] as const).forEach((provider) => {
+  providerSequence.forEach((provider) => {
     if (isProviderCoolingDown(provider)) providersCoolingDownAtStart.add(provider);
   });
 
@@ -555,7 +586,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       lastError = cooldownError;
       failureCodes.push('provider_cooldown');
       failedAttempts.push({
-        modelId: model,
+        modelId: providerModelId(model),
         modelName: modelName(model),
         provider,
         reasonCode: 'provider_cooldown',
@@ -566,7 +597,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       lastError = new Error('model_cooldown');
       failureCodes.push('model_cooldown');
       failedAttempts.push({
-        modelId: model,
+        modelId: providerModelId(model),
         modelName: modelName(model),
         provider,
         reasonCode: 'model_cooldown',
@@ -574,13 +605,22 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       continue;
     }
     try {
-      const apiKey = provider === 'zai' ? process.env.ZAI_API_KEY : process.env.NVIDIA_NIM_API_KEY;
+      const apiModelId = providerModelId(model);
+      const apiKey = provider === 'zai'
+        ? process.env.ZAI_API_KEY
+        : provider === 'openrouter'
+          ? process.env.OPENROUTER_API_KEY
+          : provider === 'cloudflare'
+            ? process.env.CLOUDFLARE_API_TOKEN
+            : process.env.NVIDIA_NIM_API_KEY;
       if (!apiKey) {
-        throw new Error(
-          provider === 'zai'
-            ? 'ZAI_API_NOT_CONFIGURED'
-            : 'NVIDIA_NIM_NOT_CONFIGURED',
-        );
+        const missingConfig = {
+          nvidia: 'NVIDIA_NIM_NOT_CONFIGURED',
+          zai: 'ZAI_API_NOT_CONFIGURED',
+          openrouter: 'OPENROUTER_API_NOT_CONFIGURED',
+          cloudflare: 'CLOUDFLARE_API_NOT_CONFIGURED',
+        } satisfies Record<TeacherProvider, string>;
+        throw new Error(missingConfig[provider]);
       }
       const remainingBudgetMs = requestDeadline - Date.now();
       if (remainingBudgetMs <= 0) {
@@ -597,9 +637,13 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
         : AbortSignal.timeout(attemptTimeout);
       const baseUrl = provider === 'zai'
         ? ZAI_BASE_URL
-        : (process.env.NVIDIA_NIM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
+        : provider === 'openrouter'
+          ? OPENROUTER_BASE_URL
+          : provider === 'cloudflare'
+            ? getCloudflareBaseUrl()
+            : (process.env.NVIDIA_NIM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
       const requestBody = {
-        model,
+        model: apiModelId,
         temperature: input.mode === 'assess' ? 0.2 : 0.55,
         max_tokens: input.mode === 'lesson' ? 6000 : 1500,
         messages: [
@@ -626,6 +670,9 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          ...(provider === 'cloudflare' && apiModelId.startsWith('@cf/')
+            ? { 'cf-aig-gateway-id': process.env.CLOUDFLARE_AI_GATEWAY_ID || 'default' }
+            : {}),
         },
         body: JSON.stringify(requestBody),
         signal: attemptSignal,
@@ -698,9 +745,9 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       const result = {
         ...normalized,
         modelInfo: {
-          requestedModelId: requestedModel,
+          requestedModelId: providerModelId(requestedModel),
           requestedModelName,
-          respondedModelId: model,
+          respondedModelId: providerModelId(model),
           respondedModelName: modelName(model),
           didFailover: model !== requestedModel || failedAttempts.length > 0,
           failedAttempts,
@@ -726,7 +773,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
       markProviderFailure(provider, teacherCode, retryAfterMs);
       markModelFailure(model, teacherCode);
       failedAttempts.push({
-        modelId: model,
+        modelId: providerModelId(model),
         modelName: modelName(model),
         provider,
         reasonCode: teacherCode,
@@ -740,7 +787,7 @@ const callTeacher = async (input: TeacherRequest, requestSignal?: AbortSignal, r
         const candidateProvider = providerForModel(candidate);
         return !unavailableProviders.has(candidateProvider) && !providersCoolingDownAtStart.has(candidateProvider);
       });
-      console.warn(`[Coru] ${model} falhou (${teacherCode}); ${canTryAnotherModel ? 'tentando outro modelo' : 'sem alternativas'}.`);
+      console.warn(`[Coru] ${providerModelId(model)} falhou (${teacherCode}); ${canTryAnotherModel ? 'tentando outro modelo' : 'sem alternativas'}.`);
       if (!canTryAnotherModel) break;
       if (status >= 500 || teacherCode === 'provider_timeout' || teacherCode === 'provider_or_network_error' || teacherCode === 'provider_rate_limited') {
         await new Promise((resolve) => setTimeout(resolve, 350));
@@ -839,9 +886,9 @@ export async function POST(request: NextRequest) {
       : classifyTeacherError(error);
     console.error(`[Coru] Falha na chamada do provedor: ${teacherCode}`);
     const message = teacherCode === 'provider_billing_required'
-      ? 'Um dos provedores configurados recusou a solicitação por limite de cobrança. Verifique NVIDIA NIM ou Z.AI.'
+      ? 'Um dos provedores configurados recusou a solicitação por limite de cobrança. Verifique NVIDIA NIM, Z.AI, OpenRouter ou Cloudflare AI.'
       : teacherCode === 'provider_not_configured'
-      ? 'Nenhum provedor de IA configurado conseguiu responder. Configure NVIDIA_NIM_API_KEY ou ZAI_API_KEY para usar o Coru.'
+      ? 'Nenhum provedor de IA configurado conseguiu responder. Configure NVIDIA_NIM_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY ou CLOUDFLARE_API_TOKEN com CLOUDFLARE_ACCOUNT_ID para usar o Coru.'
       : teacherCode === 'provider_cooldown'
       ? 'Os modelos disponíveis estão em pausa temporária após falhas recentes. Tente novamente mais tarde.'
       : teacherCode === 'provider_rate_limited'

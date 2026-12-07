@@ -1,17 +1,19 @@
-export const DEFAULT_TEACHER_MODEL_ID = 'nvidia/nemotron-3.5-bolt-e4b' as const;
+export const DEFAULT_TEACHER_MODEL_ID = 'google/gemma-4-26b-a4b-it:free' as const;
 
 export const TEACHER_MODELS = [
   {
-    id: DEFAULT_TEACHER_MODEL_ID,
+    id: 'nvidia/nemotron-3.5-bolt-e4b',
     provider: 'nvidia',
+    brand: 'nvidia',
     name: 'Nemotron 3.5 Bolt E4B',
     description: 'Opção NVIDIA compacta para respostas rápidas e chat.',
-    badge: 'Padrão',
+    badge: 'NVIDIA NIM',
     apiAvailable: true,
   },
   {
     id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     provider: 'nvidia',
+    brand: 'nvidia',
     name: 'Nemotron 3.5 Super VL 120B',
     description: 'Equilíbrio recomendado para aulas, raciocínio e conteúdo multimodal.',
     badge: 'Recomendado',
@@ -20,6 +22,7 @@ export const TEACHER_MODELS = [
   {
     id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     provider: 'nvidia',
+    brand: 'nvidia',
     name: 'Nemotron 3.5 Lightning 30B A3B',
     description: 'Resposta rápida para conversa e feedback formativo.',
     badge: 'Mais rápido',
@@ -28,6 +31,7 @@ export const TEACHER_MODELS = [
   {
     id: 'nvidia/nemotron-3-nano-30b-a3b',
     provider: 'nvidia',
+    brand: 'nvidia',
     name: 'Nemotron 3 Nano 30B A3B',
     description: 'Modelo MoE eficiente para respostas ágeis e raciocínio.',
     badge: 'Rápido',
@@ -36,6 +40,7 @@ export const TEACHER_MODELS = [
   {
     id: 'nvidia/nemotron-3-ultra-550b-a55b',
     provider: 'nvidia',
+    brand: 'nvidia',
     name: 'Nemotron 3 Ultra 550B A55B',
     description: 'Raciocínio avançado, tarefas complexas e português brasileiro.',
     badge: 'Raciocínio avançado',
@@ -44,6 +49,7 @@ export const TEACHER_MODELS = [
   {
     id: 'moonshotai/kimi-k3.1-pro',
     provider: 'nvidia',
+    brand: 'moonshot',
     name: 'Kimi K3.1 Pro',
     description: 'Raciocínio avançado para programação, agentes e modelagem 3D.',
     badge: 'NVIDIA NIM',
@@ -52,6 +58,7 @@ export const TEACHER_MODELS = [
   {
     id: 'glm-4.7-flash',
     provider: 'zai',
+    brand: 'zai',
     name: 'GLM-4.7-Flash',
     description: 'Modelo gratuito para aulas e conversa.',
     badge: 'Gratuito',
@@ -60,9 +67,37 @@ export const TEACHER_MODELS = [
   {
     id: 'glm-4.5-flash',
     provider: 'zai',
+    brand: 'zai',
     name: 'GLM-4.5-Flash',
     description: 'Alternativa gratuita para respostas.',
     badge: 'Gratuito',
+    apiAvailable: true,
+  },
+  {
+    id: '@cf/ibm-granite/granite-4.0-h-micro',
+    provider: 'cloudflare',
+    brand: 'ibm',
+    name: 'Granite 4 Micro (Workers AI)',
+    description: 'Modelo leve; 1.542 neurônios/M entrada e 10.158/M saída.',
+    badge: 'Mais econômico',
+    apiAvailable: true,
+  },
+  {
+    id: '@cf/openai/gpt-oss-20b',
+    provider: 'cloudflare',
+    brand: 'openai',
+    name: 'GPT-OSS 20B (Workers AI)',
+    description: 'Raciocínio e chamadas de função; 18.182 neurônios/M entrada e 27.273/M saída.',
+    badge: 'Raciocínio',
+    apiAvailable: true,
+  },
+  {
+    id: '@cf/qwen/qwen3.8-27b',
+    provider: 'cloudflare',
+    brand: 'qwen',
+    name: 'Qwen 3.8 27B (Workers AI)',
+    description: 'Raciocínio, visão e ferramentas; 40.909 neurônios/M entrada e 290.909/M saída.',
+    badge: 'Visão e ferramentas',
     apiAvailable: true,
   },
 ] as const;
@@ -78,8 +113,9 @@ export type GeminiTeacherModel = {
   apiAvailable: true;
 };
 
-export type TeacherProvider = 'nvidia' | 'zai';
+export type TeacherProvider = 'nvidia' | 'zai' | 'openrouter' | 'cloudflare';
 export type TeacherModelOption = (typeof TEACHER_MODELS)[number];
+export type TeacherModelBrand = (typeof TEACHER_MODELS)[number]['brand'];
 export type TeacherModelId = (typeof TEACHER_MODELS)[number]['id'];
 export type AvailableTeacherModelId = Extract<
   (typeof TEACHER_MODELS)[number],

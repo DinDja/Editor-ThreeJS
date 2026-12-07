@@ -27,6 +27,7 @@ import {
 import {
   TEACHER_MODELS,
   type AvailableTeacherModelId,
+  type TeacherModelBrand,
   type TeacherModelOption,
   type TeacherProvider,
 } from '@/lib/learning/models';
@@ -245,14 +246,20 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
   const providerName: Record<TeacherProvider, string> = {
     nvidia: 'NVIDIA · IA',
     zai: 'Z.AI · GLM',
+    openrouter: 'OpenRouter',
+    cloudflare: 'Cloudflare Workers AI',
   };
   const providerDetailName: Record<TeacherProvider, string> = {
     nvidia: 'NVIDIA Nemotron',
     zai: 'Z.AI GLM',
+    openrouter: 'OpenRouter',
+    cloudflare: 'Workers AI · cota gratuita',
   };
   const providerColor: Record<TeacherProvider, string> = {
     nvidia: 'text-[#76b900]',
     zai: 'text-slate-900',
+    openrouter: 'text-[#7624f4]',
+    cloudflare: 'text-[#f6821f]',
   };
 
   useEffect(() => {
@@ -271,7 +278,7 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
         aria-label={`Modelo do Coru: ${providerName[selectedModel.provider]} ${selectedModel.name}`}
         className="flex max-w-64 cursor-pointer list-none items-center gap-2 rounded-full border border-[#e8ded5] bg-[#fffdfa]/85 px-3 py-2 outline-none transition hover:border-[#d7b7ad] hover:bg-[#fffdfa] focus-visible:ring-2 focus-visible:ring-[#b93832]/35 [&::-webkit-details-marker]:hidden"
       >
-        <AIModelBrandMark provider={selectedModel.provider} className="size-5 shrink-0" />
+        <AIModelBrandMark brand={selectedModel.brand} className="size-5 shrink-0" />
         <span className="min-w-0 text-left">
           <span className={`block text-[10px] font-semibold uppercase tracking-[0.1em] ${providerColor[selectedModel.provider]}`}>
             {providerName[selectedModel.provider]}
@@ -288,6 +295,9 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
         <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-semibold text-[#756d63]">
           Escolha o modelo
         </p>
+        <p className="px-2.5 pb-2 text-[10px] leading-4 text-[#756d63]">
+          Cota gratuita compartilhada pela conta: até 10.000 neurônios por dia.
+        </p>
         {models.map((model) => (
           <button
             key={model.id}
@@ -301,7 +311,7 @@ const TeacherModelSelector = ({ modelId, onModelChange }: TeacherModelSelectorPr
             }}
             className={`flex w-full items-start gap-2.5 rounded-[1rem_0.55rem_1rem_0.55rem] px-2.5 py-3 text-left transition hover:bg-[#faf6f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b93832]/35 disabled:cursor-not-allowed disabled:opacity-50 ${model.id === selectedModel.id ? 'bg-[#f8eee9]' : ''}`}
           >
-            <AIModelBrandMark provider={model.provider} className="mt-0.5 size-6 shrink-0" />
+            <AIModelBrandMark brand={model.brand} className="mt-0.5 size-6 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className={`text-[9px] font-semibold uppercase tracking-[0.1em] ${providerColor[model.provider]}`}>
@@ -392,13 +402,27 @@ const LearningLevelSelector = ({ level, onLevelChange }: LearningLevelSelectorPr
   );
 };
 
-const AIModelBrandMark = ({ provider, className }: { provider: TeacherProvider; className: string }) => (
-  provider === 'nvidia' ? (
+type ImageModelBrand = Exclude<TeacherModelBrand, 'nvidia'>;
+
+const modelBrandLogoSrc: Record<ImageModelBrand, string> = {
+  google: '/google-logo.svg',
+  zai: '/zai-logo.svg',
+  recursive: '/recursive-logo.png',
+  particle: '/particle-logo.svg',
+  liquid: '/liquid-icon.svg',
+  moonshot: '/moonshot-logo.svg',
+  openai: '/openai-logo.svg',
+  ibm: '/ibm-logo.svg',
+  qwen: '/qwen-logo.svg',
+};
+
+const AIModelBrandMark = ({ brand, className }: { brand: TeacherModelBrand; className: string }) => (
+  brand === 'nvidia' ? (
     <svg className={`${className} text-[#76b900]`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
       <path d="M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z" />
     </svg>
   ) : (
-    <Image src="/zai-logo.svg" alt="" width={24} height={24} className={className} />
+    <Image src={modelBrandLogoSrc[brand]} alt="" width={24} height={24} className={`${className} object-contain`} />
   )
 );
 
